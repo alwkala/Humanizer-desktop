@@ -19,7 +19,7 @@ This roadmap tracks the development milestones of the standalone **Humanizer Des
 
 ---
 
-### Phase 1: Pure Universal Engine Extraction & Granular Layer Control (v0.2.1)
+### Phase 1: Pure Universal Engine Extraction & Standalone CLI Interface (v0.2.2)
 - [x] **Status: Completed** (2026-10-11)
 - **Deliverables**:
   - [x] Decoupled and established `engine/` package with zero Qt/PySide6 dependencies:
@@ -29,7 +29,8 @@ This roadmap tracks the development milestones of the standalone **Humanizer Des
     - `engine/quality_gate.py`: Multi-mode quality verification (`UNIVERSAL`, `STUDENT_SIMULATION`, `METRICS_ONLY`, `DISABLED`) with statistical confidence threshold protection for short texts.
     - `engine/docx_processor.py`: Safe Word document processing with shadow copying in `%TEMP%\Humanizer\`, paragraph-level transformation, and immediate cancellation tokens.
     - `engine/naturalizer.py`: Multi-pass perplexity sculpting and PHANTOM™ adversarial humanization supporting any input text.
-  - [x] Standalone unit test suite (`tests/test_engine.py` and `tests/test_universal_engine.py`): 15/15 tests passed, 100% green.
+  - [x] Lean, zero-external-dependency command-line interface (`cli.py` & `engine/cli.py`) supporting text naturalization, Word document batching, read-only metric inspection, and JSON automation.
+  - [x] Automated unit test suite (`tests/test_engine.py`, `tests/test_universal_engine.py`, `tests/test_cli.py`): 21/21 tests passed, 100% green.
   - [x] Comprehensive 10-point audit suite (`tests/audit_phase_1.py`): 10/10 checks passed with zero Qt/network leaks.
 
 ---

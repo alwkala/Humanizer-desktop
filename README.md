@@ -45,22 +45,32 @@ Humanizer/
 ├── build/                # Nuitka & Inno Setup Packaging Scripts
 ├── tests/                # Automated Pytest Suite
 ├── architecture/         # System Architecture Documentation
+├── cli.py                # Lean Standalone Terminal Interface
 ├── AGENTS.md             # AI Agent Governance & Invariants
 ├── ROADMAP.md            # Execution Milestones (Phases 1-4)
 └── CHANGELOG.md          # Version History (Keep a Changelog)
-`
+```
 
 ---
 
 ## 5. Development & Testing
 
-`powershell
-# Run Unit Tests (Pure Engine)
-pytest tests/test_engine.py
+```powershell
+# Run Full Test Suite (Engine & CLI)
+pytest tests/
 
-# Launch Desktop Application in Development Mode
+# Run Standalone CLI (Text Mode)
+python cli.py -t "In today's fast-paced world, we must delve into leadership."
+
+# Transform Word Document via CLI
+python cli.py paper.docx -o humanized.docx --preset academic
+
+# Inspect Text Metrics (Read-only Audit)
+python cli.py -a "Text to inspect"
+
+# Launch Desktop Application in Development Mode (Phase 2)
 python app/main.py
 
-# Compile Native Windows Standalone Binary via Nuitka
+# Compile Native Windows Standalone Binary via Nuitka (Phase 4)
 python build/build_nuitka.py
-`
+```

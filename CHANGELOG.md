@@ -5,6 +5,21 @@ All notable changes to the Humanizer Desktop project will be documented in this 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.2] - 2026-10-11
+
+### Added
+- **Standalone Terminal CLI Interface (`cli.py` & `engine/cli.py`)**:
+  - Developed a lean, zero-external-dependency command-line interface using Python's standard `argparse` library.
+  - Interactive direct text transformation (`-t / --text`) with instant before/after metric auditing.
+  - Safe Word document transformation (`file.docx -o output.docx`) with live paragraph-by-paragraph progress tracking (`EngineProgress`).
+  - Read-only metric inspection mode (`-a / --analyze`) evaluating word counts, burstiness ($\sigma/\mu$), TTR lexical diversity, and AI hallmark detections without mutating input.
+  - Automation & scripting support via `--json` flag emitting structured telemetry.
+  - Layer override flags (`--no-citations`, `--no-slop`, `--no-burstiness`, `--flaws`) and preset selectors (`--preset universal|academic|conversational|student|metrics_only`).
+  - Cross-platform Windows UTF-8 console resilience and ANSI color styling.
+- **CLI Automated Test Suite (`tests/test_cli.py`)**:
+  - 6 new automated pytest cases validating help menus, text transformation, JSON output, quiet mode, and `.docx` roundtrip processing.
+  - Total automated test suite expanded to 21 passing unit tests (100% Green).
+
 ## [0.2.1] - 2026-10-11
 
 ### Added
