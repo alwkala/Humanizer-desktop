@@ -1,27 +1,42 @@
-﻿# Changelog
+# Changelog
 
 All notable changes to the Humanizer Desktop project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-10-11
+
+### Added
+- **Pure Universal Engine & Granular Layer Control (engine/)**:
+  - `engine/config.py`: Introduced `EngineConfig` registry exposing 100% toggleability across all transformation layers (`enable_citation_masking`, `enable_legal_masking`, `enable_code_masking`, `enable_url_masking`, `enable_dialogue_protection`, `enable_ai_slop_cleansing`, `enable_burstiness_sculpting`, `enable_neural_optimization`, `inject_human_flaws`).
+  - Added factory presets (`universal()`, `conversational()`, `academic()`, `student_simulation()`, `metrics_only()`) for instant UI profile switching.
+  - `engine/citation_masker.py`: Upgraded to universal entity protection safeguarding markdown code blocks (```...```, `...`), URLs/emails, dialogue speaker tags (e.g., `User:`, `Interviewer:`), alongside Harvard/APA citations and statutory decrees. Per-prefix counters ensure clean token isolation.
+  - `engine/text_metrics.py`: Added `clean_slop()` replacing clichéd AI hallmarks with natural organic alternatives.
+  - `engine/quality_gate.py`: Multi-mode quality verification supporting `UNIVERSAL` mode (pure human quality, clean slop, burstiness, zero student error enforcement, zero length limits), `STUDENT_SIMULATION`, `METRICS_ONLY`, and `DISABLED` modes with short snippet statistical confidence protection.
+  - `engine/docx_processor.py`: Configurable paragraph threshold (`min_paragraph_words`, default 1) to process dialogues, bullet points, and single-line headers.
+- **Test & Audit Suites (tests/)**:
+  - `tests/test_universal_engine.py`: 8 new unit tests validating conversational logs, business emails, code snippets, ultra-short texts, and all configuration toggles.
+  - Total test suite expanded to 15 passing unit tests (100% Green in 7.1s).
+  - `tests/audit_phase_1.py`: Upgraded to comprehensive 10-point audit suite covering edge cases, Arabic/multilingual resilience, file leaks, and strict boundary isolation (0 Qt imports, 0 network calls).
+
 ## [0.2.0] - 2026-10-11
 
 ### Added
-- **Core Engine Extraction & Isolation (ngine/)**:
-  - ngine/citation_masker.py: Masking and unmasking academic Harvard citations and statutory laws with 100% preservation guarantee.
-  - ngine/text_metrics.py: Deterministic text metrics engine calculating sentence length variance, burstiness ($\sigma/\mu$), TTR, and AI slop detection.
-  - ngine/quality_gate.py: Quality gate evaluation supporting authentic human student writing without forcing counterproductive errors.
-  - ngine/docx_processor.py: Safe Word document parser with shadow copying in %TEMP%\Humanizer\, paragraph-level transformation, and immediate cancellation tokens.
-  - ngine/naturalizer.py: HumanizerEngine integrating gradient-guided PHANTOM™ optimization, perplexity sculpting, and docx pipelines.
-- **Unit Test Suite (	ests/)**:
-  - 	ests/test_engine.py: Comprehensive test suite covering masking, text metrics, slop detection, text humanization, quality gate, docx roundtrip, and cancellation (7/7 tests passed in 19.9s).
+- **Core Engine Extraction & Isolation (engine/)**:
+  - `engine/citation_masker.py`: Masking and unmasking academic Harvard citations and statutory laws with 100% preservation guarantee.
+  - `engine/text_metrics.py`: Deterministic text metrics engine calculating sentence length variance, burstiness ($\sigma/\mu$), TTR, and AI slop detection.
+  - `engine/quality_gate.py`: Quality gate evaluation supporting authentic human student writing without forcing counterproductive errors.
+  - `engine/docx_processor.py`: Safe Word document parser with shadow copying in %TEMP%\Humanizer\, paragraph-level transformation, and immediate cancellation tokens.
+  - `engine/naturalizer.py`: HumanizerEngine integrating gradient-guided PHANTOM™ optimization, perplexity sculpting, and docx pipelines.
+- **Unit Test Suite (tests/)**:
+  - `tests/test_engine.py`: Comprehensive test suite covering masking, text metrics, slop detection, text humanization, quality gate, docx roundtrip, and cancellation (7/7 tests passed in 19.9s).
 
 ## [0.1.0-alpha] - 2026-10-11
 
 ### Added
 - **Workspace Architecture & Agent Governance**:
   - Established dedicated repository structure for the standalone Humanizer Desktop application.
-  - Defined authoritative operating rules and invariants in AGENTS.md.
-  - Published comprehensive system architecture documentation in rchitecture/.
-  - Created initial multi-phase ROADMAP.md tracking development from Phase 0 to Phase 4 (v1.0.0).
+  - Defined authoritative operating rules and invariants in `AGENTS.md`.
+  - Published comprehensive system architecture documentation in `architecture/`.
+  - Created initial multi-phase `ROADMAP.md` tracking development from Phase 0 to Phase 4 (v1.0.0).

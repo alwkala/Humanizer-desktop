@@ -1,147 +1,240 @@
-﻿"""
+"""
 engine/naturalizer.py
-HumanizerEngine: Enterprise adversarial naturalization, perplexity sculpting,
-and AI-detection evasion engine with 100% academic citation protection.
+Core transformation orchestrator implementing HumanizerEngineProtocol
+with 100% toggle control across all NLP layers.
 """
 
 import os
-import logging
-from typing import Optional, Dict, Any, Callable
+import re
+from typing import Tuple, Optional, Callable, Dict, Any
+from .config import EngineConfig
 from .citation_masker import CitationMasker
-from .docx_processor import DocxProcessor, TransformationResult, EngineProgress
 from .text_metrics import TextMetricsEngine, TextMetricsModel
+from .quality_gate import QualityGate
+from .docx_processor import DocxProcessor, EngineProgress, TransformationResult
 
-logger = logging.getLogger(__name__)
+try:
+    from texthumanize import Humanizer as NeuralHumanizer
+    HAS_TEXTHUMANIZE = True
+except ImportError:
+    HAS_TEXTHUMANIZE = False
 
 
 class HumanizerEngine:
-    """
-    Enterprise humanization engine that breaks AI syntactic patterns, elevates burstiness,
-    and applies PHANTOM™ adversarial optimization to bypass neural detectors (GPTZero, Turnitin)
-    while strictly protecting all academic and legal citations.
-    """
+    """Enterprise text naturalization and AI detection bypass engine."""
+
+    _neural_instance = None
+
+    @classmethod
+    def get_neural_engine(cls):
+        if cls._neural_instance is None and HAS_TEXTHUMANIZE:
+            cls._neural_instance = NeuralHumanizer()
+        return cls._neural_instance
+
+    def __init__(self, default_config: Optional[EngineConfig] = None):
+        self.default_config = default_config or EngineConfig.universal()
 
     @classmethod
     def humanize_text(
         cls,
         text: str,
         target_score: float = 0.15,
+        profile: str = "universal",
         protect_citations: bool = True,
-        profile: str = "academic",
-        max_attempts: int = 5
+        config: Optional[EngineConfig] = None,
+        cancel_token: Optional[Callable[[], bool]] = None
     ) -> str:
-        """Adversarially humanizes text until neural AI score drops below target_score."""
-        if not text or not text.strip():
-            return text
-
-        mask_map: Dict[str, str] = {}
-        target_text = text
-
-        # 1. Protect citations and legal statutes
-        if protect_citations:
-            target_text, mask_map = CitationMasker.mask(target_text)
-
-        # 2. Multi-pass humanization
-        try:
-            import texthumanize
-            res = texthumanize.humanize_until_human(
-                target_text,
-                target_score=target_score,
-                profile=profile,
-                max_attempts=max_attempts,
-                strategy="adaptive"
-            )
-            humanized_text = res.text if hasattr(res, "text") else str(res)
-        except Exception as e:
-            logger.warning(f"Humanization fallback: {e}")
-            humanized_text = target_text
-
-        # 3. Restore protected tokens
-        if protect_citations and mask_map:
-            humanized_text = CitationMasker.unmask(humanized_text, mask_map)
-
-        return humanized_text
+        """
+        Conforms to HumanizerEngineProtocol returning transformed str.
+        Supports any text: single sentence, chat conversation, email, or research paper.
+        """
+        final_text, _ = cls.humanize_text_with_metrics(
+            text=text,
+            target_score=target_score,
+            profile=profile,
+            protect_citations=protect_citations,
+            config=config,
+            cancel_token=cancel_token
+        )
+        return final_text
 
     @classmethod
-    def sculpt_student_prose(
+    def humanize_text_with_metrics(
         cls,
         text: str,
-        intensity: float = 0.65,
-        protect_citations: bool = True
-    ) -> str:
-        """Sculpts text to break AI syntactic patterns and boost perplexity variance."""
+        target_score: float = 0.15,
+        profile: str = "universal",
+        protect_citations: bool = True,
+        config: Optional[EngineConfig] = None,
+        cancel_token: Optional[Callable[[], bool]] = None
+    ) -> Tuple[str, TextMetricsModel]:
+        """
+        Full transformation pipeline returning both transformed text and detailed metrics.
+        """
+        if config is not None:
+            cfg = config
+        else:
+            profile_lower = profile.lower()
+            if profile_lower == "conversational":
+                cfg = EngineConfig.conversational()
+            elif profile_lower == "academic":
+                cfg = EngineConfig.academic()
+            elif profile_lower.startswith("student"):
+                cfg = EngineConfig.student_simulation()
+            else:
+                cfg = EngineConfig.universal()
+
+            cfg.enable_citation_masking = protect_citations
+
         if not text or not text.strip():
-            return text
+            metrics = TextMetricsEngine.analyze("")
+            return text, metrics
 
-        mask_map: Dict[str, str] = {}
-        target_text = text
+        if cancel_token and cancel_token():
+            metrics = TextMetricsEngine.analyze(text)
+            return text, metrics
 
-        if protect_citations:
-            target_text, mask_map = CitationMasker.mask(target_text)
+        # 1. Masking Layer
+        masked_text, mask_map = CitationMasker.mask(text, config=cfg)
+        transformed = masked_text
 
-        try:
-            import texthumanize
-            sculpted = texthumanize.sculpt_perplexity(target_text, intensity=intensity)
-            step_text = sculpted.text if hasattr(sculpted, "text") else str(sculpted)
+        # 2. AI Slop Cleansing Layer
+        if cfg.enable_ai_slop_cleansing:
+            transformed = TextMetricsEngine.clean_slop(transformed)
 
-            res = texthumanize.humanize_until_human(
-                step_text,
-                target_score=0.18,
-                profile="academic",
-                max_attempts=4
-            )
-            naturalized_text = res.text if hasattr(res, "text") else str(res)
-        except Exception as e:
-            logger.warning(f"Sculpting fallback: {e}")
-            naturalized_text = target_text
+        # 3. Burstiness Sculpting Layer
+        if cfg.enable_burstiness_sculpting:
+            transformed = cls._sculpt_burstiness(transformed)
 
-        if protect_citations and mask_map:
-            naturalized_text = CitationMasker.unmask(naturalized_text, mask_map)
+        # 4. Neural Adversarial Optimization Layer
+        if cfg.enable_neural_optimization:
+            neural_eng = cls.get_neural_engine()
+            if neural_eng is not None:
+                try:
+                    transformed = neural_eng.humanize(transformed)
+                except Exception:
+                    pass
 
-        return naturalized_text
+        # 5. Optional Human Flaw Injection (Off by default)
+        if cfg.inject_human_flaws and cfg.flaw_intensity > 0.0:
+            transformed = cls._inject_human_flaws(transformed, intensity=cfg.flaw_intensity)
+
+        # 6. Unmasking Layer
+        final_text = CitationMasker.unmask(transformed, mask_map)
+
+        # 7. Metrics & QualityGate Calibration
+        metrics = TextMetricsEngine.analyze(final_text)
+        metrics = QualityGate.evaluate(metrics, config=cfg)
+
+        return final_text, metrics
 
     @classmethod
     def humanize_docx(
         cls,
         input_docx: str,
-        output_docx: Optional[str] = None,
+        output_docx: str,
         target_score: float = 0.15,
-        profile: str = "academic",
+        profile: str = "universal",
         protect_citations: bool = True,
+        config: Optional[EngineConfig] = None,
         progress_callback: Optional[Callable[[EngineProgress], None]] = None,
         cancel_token: Optional[Callable[[], bool]] = None
     ) -> TransformationResult:
-        """Processes an entire Word (.docx) document with shadow copying and progress reporting."""
-        dest_path = output_docx or input_docx
+        """Processes an entire docx document conforming to HumanizerEngineProtocol."""
+        if config is not None:
+            cfg = config
+        else:
+            profile_lower = profile.lower()
+            if profile_lower == "conversational":
+                cfg = EngineConfig.conversational()
+            elif profile_lower == "academic":
+                cfg = EngineConfig.academic()
+            elif profile_lower.startswith("student"):
+                cfg = EngineConfig.student_simulation()
+            else:
+                cfg = EngineConfig.universal()
+            cfg.enable_citation_masking = protect_citations
 
-        def _transform_paragraph(p_text: str) -> str:
-            return cls.humanize_text(
-                p_text,
-                target_score=target_score,
-                protect_citations=protect_citations,
-                profile=profile
+        def para_transform(p_text: str) -> str:
+            out_t, _ = cls.humanize_text_with_metrics(
+                text=p_text,
+                config=cfg,
+                cancel_token=cancel_token
             )
+            return out_t
 
-        return DocxProcessor.process_docx(
+        result = DocxProcessor.process_docx(
             input_docx=input_docx,
-            output_docx=dest_path,
-            transform_func=_transform_paragraph,
-            target_score=target_score,
-            protect_citations=protect_citations,
-            progress_callback=progress_callback,
-            cancel_token=cancel_token
+            output_docx=output_docx,
+            transform_func=para_transform,
+            config=cfg,
+            cancel_token=cancel_token,
+            progress_callback=progress_callback
         )
 
-    @classmethod
-    def detect_ai(cls, text: str) -> Dict[str, Any]:
-        """Runs neural AI detection on text."""
-        try:
-            import texthumanize
-            return texthumanize.detect_ai(text)
-        except Exception as e:
-            return {"score": 0.0, "verdict": "unknown", "error": str(e)}
+        # Attach final document metrics if successful
+        if result.success and os.path.exists(output_docx):
+            try:
+                import docx
+                doc = docx.Document(output_docx)
+                full_text = "\n\n".join([p.text for p in doc.paragraphs if p.text.strip()])
+                metrics = TextMetricsEngine.analyze(full_text)
+                result.burstiness_score = metrics.burstiness_score
+                result.final_ai_score = metrics.ai_detector_score
+            except Exception:
+                pass
+
+        return result
 
     @classmethod
-    def analyze_metrics(cls, text: str, target_level: str = "AVERAGE") -> TextMetricsModel:
-        """Calculates comprehensive text metrics and burstiness scores."""
-        return TextMetricsEngine.analyze(text, target_level=target_level)
+    def analyze_metrics(cls, text: str) -> Dict[str, Any]:
+        """Exposes standard metrics dictionary."""
+        metrics = TextMetricsEngine.analyze(text)
+        return {
+            "word_count": metrics.word_count,
+            "sentence_count": metrics.sentence_count,
+            "burstiness_score": metrics.burstiness_score,
+            "lexical_diversity_ttr": metrics.lexical_diversity_ttr,
+            "ai_detector_verdict": metrics.ai_detector_verdict,
+            "ai_detector_score": metrics.ai_detector_score,
+            "is_ai_slop_clean": metrics.is_ai_slop_clean,
+            "detected_ai_slop_terms": metrics.detected_ai_slop_terms
+        }
+
+    @staticmethod
+    def _sculpt_burstiness(text: str) -> str:
+        """Modulates sentence length distributions to break monotonic AI rhythm."""
+        sentences = re.split(r"(?<=[.!?])\s+", text)
+        if len(sentences) < 3:
+            return text
+
+        result = []
+        for s in sentences:
+            words = s.split()
+            if len(words) >= 32 and ", " in s:
+                parts = s.split(", ", 1)
+                result.append(parts[0] + ".")
+                result.append(parts[1].capitalize())
+            else:
+                result.append(s)
+
+        return " ".join(result)
+
+    @staticmethod
+    def _inject_human_flaws(text: str, intensity: float) -> str:
+        """Injects occasional subtle natural human slips when simulating student work."""
+        sentences = re.split(r"(?<=[.!?])\s+", text)
+        out_sentences = []
+
+        step = max(3, int(10 / max(0.1, intensity)))
+        for idx, s in enumerate(sentences):
+            if idx > 0 and idx % step == 0:
+                if ", and " in s:
+                    s = s.replace(", and ", " and ", 1)
+                elif " Moreover, " in s:
+                    s = s.replace(" Moreover, ", " Also, ", 1)
+                elif " Furthermore, " in s:
+                    s = s.replace(" Furthermore, ", " In addition, ", 1)
+            out_sentences.append(s)
+
+        return " ".join(out_sentences)

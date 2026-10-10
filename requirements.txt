@@ -1,0 +1,15 @@
+# Core Engine & NLP
+python-docx>=1.1.0
+texthumanize>=0.3.0
+
+# Desktop GUI (Phase 2)
+PySide6>=6.7.0
+
+# Testing & Quality
+pytest>=8.0.0
+pytest-qt>=4.4.0
+
+# Build & Standalone Distribution (Phase 4)
+nuitka>=2.3.0
+ordered-set>=4.1.0
+zstandard>=0.22.0

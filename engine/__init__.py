@@ -1,21 +1,24 @@
-﻿"""
-Humanizer Engine Package
-Enterprise AI Evasion, Perplexity Sculpting, and Citation Protection Core.
+"""
+engine/__init__.py
+Public API exports for the HumanizerEngine desktop processing subsystem.
 """
 
-from .citation_masker import CitationMasker
+from .config import EngineConfig
+from .citation_masker import CitationMasker, EntityProtector
 from .text_metrics import TextMetricsEngine, TextMetricsModel
 from .quality_gate import QualityGate
-from .docx_processor import DocxProcessor, TransformationResult, EngineProgress
+from .docx_processor import DocxProcessor, EngineProgress, TransformationResult
 from .naturalizer import HumanizerEngine
 
 __all__ = [
+    "EngineConfig",
     "CitationMasker",
+    "EntityProtector",
     "TextMetricsEngine",
     "TextMetricsModel",
     "QualityGate",
     "DocxProcessor",
-    "TransformationResult",
     "EngineProgress",
-    "HumanizerEngine",
+    "TransformationResult",
+    "HumanizerEngine"
 ]

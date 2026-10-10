@@ -1,8 +1,7 @@
-﻿"""
+"""
 engine/text_metrics.py
-Deterministic, high-performance quantitative text metrics analyzer.
-Measures lexical diversity (TTR), sentence rhythm variance (Burstiness),
-error rates, discourse ratios, and AI tells/hallmarks.
+Deterministic metrics calculation engine: sentence length variance, burstiness (std_dev/mean),
+lexical diversity (TTR), error rates, discourse ratios, and AI tells/hallmarks.
 """
 
 import re
@@ -26,6 +25,29 @@ AI_HALLMARK_PATTERNS = [
     r"\bin\s+today's\s+fast-paced\s+world\b",
     r"\b(?:competitive\s+)?landscape\b",
     r"\bfostering\s+an\s+environment\b",
+]
+
+# AI Hallmark Replacements Dictionary
+SLOP_REPLACEMENTS = [
+    (r"\bdelve\s+into\b", "examine"),
+    (r"\bdelves\s+into\b", "examines"),
+    (r"\bdelving\s+into\b", "examining"),
+    (r"\bdelve\b", "explore"),
+    (r"\btapestry\s+of\b", "range of"),
+    (r"\btapestry\b", "pattern"),
+    (r"\bbeacon\s+of\b", "model for"),
+    (r"\bcrucible\s+of\b", "test of"),
+    (r"\btestament\s+to\b", "proof of"),
+    (r"\bpivotal\s+role\b", "key role"),
+    (r"\bmultifaceted\b", "complex"),
+    (r"\bcornerstone\b", "foundation"),
+    (r"\bit\s+is\s+worth\s+noting\s+that\b", "notably,"),
+    (r"\bit\s+is\s+worth\s+noting\b", "notably"),
+    (r"\bit\s+is\s+imperative\s+that\b", "it is necessary that"),
+    (r"\bit\s+is\s+imperative\b", "it is vital"),
+    (r"\bin\s+today's\s+fast-paced\s+world\b", "in current practice"),
+    (r"\bcompetitive\s+landscape\b", "market conditions"),
+    (r"\bfostering\s+an\s+environment\b", "building a culture"),
 ]
 
 # ESL grammatical error indicators
@@ -100,6 +122,16 @@ class TextMetricsModel:
 
 class TextMetricsEngine:
     """Quantitative text analyzer for closed-loop quality verification."""
+
+    @classmethod
+    def clean_slop(cls, text: str) -> str:
+        """Substitutes clichéd AI markers with organic, natural alternatives."""
+        if not text:
+            return text
+        result = text
+        for pattern, replacement in SLOP_REPLACEMENTS:
+            result = re.sub(pattern, replacement, result, flags=re.IGNORECASE)
+        return result
 
     @classmethod
     def analyze(cls, text: str, target_level: str = "AVERAGE") -> TextMetricsModel:

@@ -1,56 +1,80 @@
-﻿"""
+"""
 engine/citation_masker.py
-Masks academic citations and statutory legal entities before text transformation,
-and restores them with 100% fidelity afterwards.
+Universal entity protection and restoration engine.
+Safeguards citations, statutes, code blocks, URLs, emails, and dialogue tags
+before text transformation, and restores them with 100% fidelity afterwards.
 """
 
 import re
-from typing import Tuple, Dict
+from typing import Tuple, Dict, Optional
+from .config import EngineConfig
 
-# Regex matching Harvard/APA style citations: (Author et al., 2021) or (Author, 2021, p.45)
+# Regex matching Harvard/APA style citations
 CITATION_PATTERN = re.compile(
-    r"\([A-Z][a-zA-Z\s]+(?:et\s+al\.)?,\s*\d{4}[a-z]?(?:,\s*(?:p\.|pp\.)\s*\d+(?:-\d+)?)?\)"
+    r"\([A-Z][a-zA-Z0-9\s\-'\.&]+(?:et\s+al\.)?,\s*\d{4}[a-z]?(?:,\s*(?:p\.|pp\.)\s*\d+(?:-\d+)?)?\)"
 )
 
-# Regex matching legal statutes, labor laws, and decrees
+# Regex matching legal statutes, labor laws, decrees, and commercial codes
 LEGAL_ENTITY_PATTERN = re.compile(
-    r"\b(?:(?:Kuwait\s+)?Labor\s+Law\s+No\.\s*\d+/\d+|Law\s+No\.\s*\d+/\d+|Private\s+Sector\s+Labor\s+Law|Decree\s+No\.\s*\d+/\d+)\b",
+    r"\b(?:(?:Kuwait\s+)?(?:Labor\s+|Commercial\s+|Civil\s+|Decree\s+)?Law\s+No\.\s*\d+/\d+|Law\s+No\.\s*\d+/\d+|Private\s+Sector\s+Labor\s+Law|Decree\s+No\.\s*\d+/\d+)\b",
     re.IGNORECASE
+)
+
+# Regex matching code blocks (triple backticks) and inline code (single backticks)
+CODE_BLOCK_PATTERN = re.compile(r"```[\s\S]*?```|`[^`\n]+`")
+
+# Regex matching URLs and email addresses
+URL_EMAIL_PATTERN = re.compile(
+    r"\bhttps?://[a-zA-Z0-9\-\._~:/?#\[\]@!$&'()*+,;=%]+|\b[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b"
+)
+
+# Regex matching dialogue speaker tags (e.g., "Alice:", "Interviewer:", "User:")
+DIALOGUE_SPEAKER_PATTERN = re.compile(
+    r"(?m)^(?:[A-Z][a-zA-Z0-9\s]{1,20}|User|Assistant|Agent|Interviewer|Interviewee|Speaker\s*\d+):"
 )
 
 
 class CitationMasker:
-    """Safely masks and unmasks academic citations and legal tokens to prevent AI corruption."""
+    """Safely masks and unmasks sensitive text entities across academic, dialogue, and general contexts."""
 
     @classmethod
-    def mask(cls, text: str) -> Tuple[str, Dict[str, str]]:
+    def mask(cls, text: str, config: Optional[EngineConfig] = None) -> Tuple[str, Dict[str, str]]:
         if not text:
             return "", {}
 
+        cfg = config or EngineConfig.universal()
         mask_map: Dict[str, str] = {}
         masked_text = text
 
-        # 1. Mask Harvard / Academic Citations
-        cite_counter = 0
-        def cite_repl(match):
-            nonlocal cite_counter
-            cite_counter += 1
-            token = f"__CITE_TOKEN_{cite_counter:03d}__"
-            mask_map[token] = match.group(0)
-            return token
+        counters: Dict[str, int] = {}
 
-        masked_text = CITATION_PATTERN.sub(cite_repl, masked_text)
+        def make_repl(prefix: str):
+            def repl(match):
+                counters[prefix] = counters.get(prefix, 0) + 1
+                token = f"__{prefix}_{counters[prefix]:03d}__"
+                mask_map[token] = match.group(0)
+                return token
+            return repl
 
-        # 2. Mask Statutory and Legal Entities
-        legal_counter = 0
-        def legal_repl(match):
-            nonlocal legal_counter
-            legal_counter += 1
-            token = f"__LEGAL_TOKEN_{legal_counter:03d}__"
-            mask_map[token] = match.group(0)
-            return token
+        # 1. Code blocks protection
+        if cfg.enable_code_masking:
+            masked_text = CODE_BLOCK_PATTERN.sub(make_repl("CODE_TOKEN"), masked_text)
 
-        masked_text = LEGAL_ENTITY_PATTERN.sub(legal_repl, masked_text)
+        # 2. URLs and Emails protection
+        if cfg.enable_url_masking:
+            masked_text = URL_EMAIL_PATTERN.sub(make_repl("URL_TOKEN"), masked_text)
+
+        # 3. Dialogue Speaker protection
+        if cfg.enable_dialogue_protection:
+            masked_text = DIALOGUE_SPEAKER_PATTERN.sub(make_repl("SPEAKER_TOKEN"), masked_text)
+
+        # 4. Harvard / Academic Citations
+        if cfg.enable_citation_masking:
+            masked_text = CITATION_PATTERN.sub(make_repl("CITE_TOKEN"), masked_text)
+
+        # 5. Statutory and Legal Entities
+        if cfg.enable_legal_masking:
+            masked_text = LEGAL_ENTITY_PATTERN.sub(make_repl("LEGAL_TOKEN"), masked_text)
 
         return masked_text, mask_map
 
@@ -63,3 +87,7 @@ class CitationMasker:
         for token, original in mask_map.items():
             unmasked = unmasked.replace(token, original)
         return unmasked
+
+
+# Backward-compatible alias
+EntityProtector = CitationMasker
