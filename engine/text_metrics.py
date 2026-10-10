@@ -56,7 +56,7 @@ GRAMMAR_ERROR_SIGNATURES = [
     r"\b(is|are)\s+(start|create|establish|make)\b",
     r"\b(responsible)\s+on\b",
     r"\b(focus)\s+in\b",
-    r"\b(in\s+the\s+Zain|at\s+the\s+Kuwait)\b",
+    r"\b(in\s+the\s+reality|at\s+the\s+work|in\s+the\s+fact)\b",
     r",\s+and\s+also\b",
     r"\bcountrys\b|\bcompanys\b",
 ]

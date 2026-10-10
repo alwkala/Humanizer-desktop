@@ -1,4 +1,4 @@
-﻿"""
+"""
 tests/test_engine.py
 Comprehensive standalone test suite for Humanizer Core Engine.
 Tests CitationMasker, TextMetricsEngine, QualityGate, HumanizerEngine, and DocxProcessor.
@@ -25,7 +25,7 @@ from engine.naturalizer import HumanizerEngine
 def test_citation_masker():
     sample = (
         "According to modern frameworks (Armstrong and Taylor, 2020, p. 45), HR must align with strategy. "
-        "Furthermore, under Kuwait Labor Law No. 6/2010, workers are entitled to 30 days of leave."
+        "Furthermore, under Federal Labor Law No. 14/2020, workers are entitled to 30 days of leave."
     )
     masked, mask_map = CitationMasker.mask(sample)
     assert "__CITE_TOKEN_001__" in masked
@@ -35,7 +35,7 @@ def test_citation_masker():
     unmasked = CitationMasker.unmask(masked, mask_map)
     assert unmasked == sample
     assert "(Armstrong and Taylor, 2020, p. 45)" in unmasked
-    assert "Kuwait Labor Law No. 6/2010" in unmasked
+    assert "Federal Labor Law No. 14/2020" in unmasked
 
 
 def test_text_metrics_basic():
@@ -71,9 +71,9 @@ def test_humanizer_engine_text():
 
 def test_quality_gate_evaluation():
     sample = (
-        "Kuwait Finance House operates across multiple international branches. "
-        "The HR department manages recruitment, compensation, and nationalization ratios. "
-        "Workers receive comprehensive training to support digital banking applications."
+        "Global Financial Services operates across multiple international branches. "
+        "The HR department manages recruitment, compensation, and talent development. "
+        "Workers receive comprehensive training to support modern banking applications."
     )
     metrics = TextMetricsEngine.analyze(sample)
     metrics.ai_detector_verdict = "human"

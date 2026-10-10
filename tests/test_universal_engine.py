@@ -83,19 +83,19 @@ def test_ultra_short_text():
 
 
 def test_toggle_citation_masking():
-    sample = "Prior studies (Al-Kandari, 2022) established standard benchmarks."
+    sample = "Prior studies (Smith and Johnson, 2022) established standard benchmarks."
 
     # When enabled (default):
     cfg_on = EngineConfig(enable_citation_masking=True)
     masked_on, map_on = CitationMasker.mask(sample, config=cfg_on)
     assert "__CITE_TOKEN_001__" in masked_on
-    assert "(Al-Kandari, 2022)" not in masked_on
+    assert "(Smith and Johnson, 2022)" not in masked_on
 
     # When disabled:
     cfg_off = EngineConfig(enable_citation_masking=False)
     masked_off, map_off = CitationMasker.mask(sample, config=cfg_off)
     assert len(map_off) == 0
-    assert "(Al-Kandari, 2022)" in masked_off
+    assert "(Smith and Johnson, 2022)" in masked_off
 
 
 def test_toggle_ai_slop_cleansing():

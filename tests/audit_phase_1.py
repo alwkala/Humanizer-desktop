@@ -39,7 +39,7 @@ def run_audit():
     print("[PASS] Check 1: Empty & Whitespace Input Handling")
 
     # 2. Unicode & Arabic Text Resilience
-    arabic_sample = "تقرير إدارة الموارد البشرية لبيت التمويل الكويتي (Armstrong and Taylor, 2020) وقانون العمل رقم 6/2010."
+    arabic_sample = "تقرير إدارة الموارد البشرية والتطوير المؤسسي (Armstrong and Taylor, 2020) وقانون العمل رقم 14/2018."
     masked_ar, map_ar = CitationMasker.mask(arabic_sample)
     unmasked_ar = CitationMasker.unmask(masked_ar, map_ar)
     assert unmasked_ar == arabic_sample, "Arabic unmask mismatch"
@@ -48,9 +48,9 @@ def run_audit():
 
     # 3. Citation Masker Stress Test (Multi-citation & complex patterns)
     stress_cite = (
-        "Recent empirical banking research (Al-Kandari et al., 2023, pp. 45-48) demonstrates "
+        "Recent empirical banking research (Harrison et al., 2023, pp. 45-48) demonstrates "
         "that strategic workforce planning (Armstrong and Taylor, 2020) and compliance with "
-        "Kuwait Labor Law No. 6/2010 and Private Sector Labor Law improves stability (Noe, 2021)."
+        "Federal Labor Law No. 14/2020 and Public Decree No. 42/2018 improves stability (Noe, 2021)."
     )
     m_stress, map_stress = CitationMasker.mask(stress_cite)
     assert len(map_stress) == 5, f"Expected 5 masked entities, found {len(map_stress)}"

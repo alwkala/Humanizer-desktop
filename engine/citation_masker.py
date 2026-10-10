@@ -14,9 +14,11 @@ CITATION_PATTERN = re.compile(
     r"\([A-Z][a-zA-Z0-9\s\-'\.&]+(?:et\s+al\.)?,\s*\d{4}[a-z]?(?:,\s*(?:p\.|pp\.)\s*\d+(?:-\d+)?)?\)"
 )
 
-# Regex matching legal statutes, labor laws, decrees, and commercial codes
+# Regex matching universal legal statutes, acts, decrees, and codified laws
 LEGAL_ENTITY_PATTERN = re.compile(
-    r"\b(?:(?:Kuwait\s+)?(?:Labor\s+|Commercial\s+|Civil\s+|Decree\s+)?Law\s+No\.\s*\d+/\d+|Law\s+No\.\s*\d+/\d+|Private\s+Sector\s+Labor\s+Law|Decree\s+No\.\s*\d+/\d+)\b",
+    r"\b(?:(?:Federal|State|Public|Civil|Commercial|Labor|Criminal|Administrative|Regulatory|Decree)?\s*Law\s+No\.\s*\d+[\d/]*|"
+    r"(?:Public\s+|Royal\s+|Executive\s+|Administrative\s+)?Decree\s+No\.\s*\d+[\d/]*|"
+    r"Statute\s+No\.\s*\d+[\d/]*|Act\s+of\s+\d{4}|Article\s+\d+(?:-\w+)?)\b",
     re.IGNORECASE
 )
 

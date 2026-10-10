@@ -24,7 +24,7 @@ This roadmap tracks the development milestones of the standalone **Humanizer Des
 - **Deliverables**:
   - [x] Decoupled and established `engine/` package with zero Qt/PySide6 dependencies:
     - `engine/config.py`: Comprehensive `EngineConfig` registry with 100% layer toggleability (Citations, Statutes, Code, URLs, Dialogue Speakers, Slop Cleansing, Burstiness Sculpting, Neural Optimization, and Optional Flaw Simulation) plus factory presets (`universal`, `conversational`, `academic`, `student_simulation`, `metrics_only`).
-    - `engine/citation_masker.py`: Universal entity protection preserving Harvard/APA citations, Kuwaiti laws, markdown code blocks, URLs, emails, and dialogue tags with 100% fidelity.
+    - `engine/citation_masker.py`: Universal entity protection preserving Harvard/APA citations, statutory decrees and codified laws, markdown code blocks, URLs, emails, and dialogue tags with 100% fidelity.
     - `engine/text_metrics.py`: Burstiness scoring ($\sigma/\mu$), TTR, and `clean_slop()` replacing clichéd AI hallmarks with natural organic alternatives.
     - `engine/quality_gate.py`: Multi-mode quality verification (`UNIVERSAL`, `STUDENT_SIMULATION`, `METRICS_ONLY`, `DISABLED`) with statistical confidence threshold protection for short texts.
     - `engine/docx_processor.py`: Safe Word document processing with shadow copying in `%TEMP%\Humanizer\`, paragraph-level transformation, and immediate cancellation tokens.

@@ -20,6 +20,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Total test suite expanded to 15 passing unit tests (100% Green in 7.1s).
   - `tests/audit_phase_1.py`: Upgraded to comprehensive 10-point audit suite covering edge cases, Arabic/multilingual resilience, file leaks, and strict boundary isolation (0 Qt imports, 0 network calls).
 
+### Changed
+- **Universal Legal Masking & Regional Pattern Purge (Zero Context Bleed)**:
+  - `engine/citation_masker.py`: Completely generalized `LEGAL_ENTITY_PATTERN` to support all statutory codes, federal/state/labor/commercial acts, decrees, and articles (`Federal|State|Public|Civil|Commercial|Labor Law No.`, `Decree No.`, `Statute No.`, `Act of YYYY`) with zero hardcoded regional or brand entities.
+  - `engine/text_metrics.py`: Replaced localized brand/country ESL signatures with universal preposition error patterns.
+  - Test suites (`tests/test_engine.py`, `tests/audit_phase_1.py`, `tests/test_universal_engine.py`) and architecture specifications purged of all localized entities to ensure 100% global enterprise neutrality.
+
 ## [0.2.0] - 2026-10-11
 
 ### Added
