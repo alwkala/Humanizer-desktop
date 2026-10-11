@@ -44,6 +44,11 @@ class EngineConfig:
     # 6. Profile & Segment Tag
     profile: str = "universal"               # "universal", "academic", "business", "marketing", "conversational", "student_simulation"
 
+    # 7. Local Edge SLM Toggles (Phase 2)
+    enable_local_slm: bool = False           # Toggles local neural SLM rewriting (Qwen/Gemma)
+    slm_model_path: Optional[str] = None     # Explicit path to .gguf model file
+    slm_model_tier: str = "auto"             # "auto", "standard", "pro"
+
     # -------------------------------------------------------------------------
     # Factory Presets for Instant UI and CLI Switching
     # -------------------------------------------------------------------------

@@ -68,16 +68,16 @@ This roadmap tracks the development milestones of the standalone **Humanizer Des
 ---
 
 ### Phase 2: Local Neural Inference Integration (v0.4.0)
-- [ ] **Status: Planned**
+- [x] **Status: Completed** (2026-10-11)
 - **Deliverables**:
-  - [ ] Implement model-independent inference abstraction (`engine/slm/`) supporting local CPU execution via `llama-cpp-python` / `llama.dll`.
-  - [ ] Two-Tier Edition Strategy Integration:
+  - [x] Implement model-independent inference abstraction (`engine/slm/`) supporting local CPU execution via `llama-cpp-python` / `llama.dll`.
+  - [x] Two-Tier Edition Strategy Integration:
     - **Standard Edition Tier**: Lightweight GGUF (Qwen3-0.6B / Qwen3.5-0.8B) bundled in ~450MB standalone installer.
     - **Pro Edition Tier**: High-fidelity GGUF (Qwen2.5-1.5B / Qwen3-1.7B / 2B) bundled in ~1.2GB standalone installer.
-  - [ ] Benchmarking and evaluation across Arabic & English test datasets:
-    - Semantic fidelity, citation integrity, naturalness, inference latency (token/s), and peak RAM footprint.
-  - [ ] Dual-engine processing pipeline: Fast Rule/Lexicon Mode vs Deep Neural SLM Mode.
-  - [ ] Segment-tailored prompt templates and parameter calibration (temperature, top_p, repetition penalty).
+  - [x] Model discovery and auto-calibration: Automatically detects local user models (`~/.lmstudio/models`, `models/`), infers active tier, and exposes `--model-path`.
+  - [x] Dual-engine processing pipeline: Fast Rule/Lexicon Mode vs Deep Neural SLM Mode with zero-downtime graceful fallback.
+  - [x] Segment-tailored prompt templates (`prompts.py`) and strict token mask preservation (`__CITE_...__`).
+  - [x] Comprehensive automated unit test suite (`tests/test_slm.py`): 8/8 tests passed, expanding total test suite to 38 unit tests (100% Green).
 
 ---
 

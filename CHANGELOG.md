@@ -8,14 +8,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Planned
-- **Phase 2: Local Neural Inference Integration (v0.4.0)**:
-  - Model-independent inference abstraction (`engine/slm/`) supporting local CPU execution via `llama-cpp-python` / `llama.dll`.
-  - Two-Tier Edition Strategy: Standard Edition (~450MB with Qwen3-0.6B/0.8B) vs Pro Edition (~1.2GB with Qwen2.5-1.5B/Qwen3-1.7B/2B) using dedicated offline installers.
-  - Benchmarking candidate quantized models across Arabic and English datasets for semantic fidelity, latency, and memory footprint.
 - **Phase 3: Desktop Productization & Fully Bilingual PySide6 UI (v0.5.0)**:
   - Native PySide6 shell with unified controls for segment rules, language routing, model selection, and complete bilingual UI localization.
 - **Phase 4: Commercial Distribution & Packaging (v1.0.0)**:
   - Standalone Nuitka C++ compilation, Inno Setup dual installers (`Humanizer-Setup-Standard.exe` & `Humanizer-Setup-Pro.exe`), and Ed25519 node-locked licensing.
+
+## [0.4.0] - 2026-10-11
+
+### Added
+- **Local Edge SLM Neural Subsystem (`engine/slm/`)**:
+  - `BaseModelInference`: Abstract protocol for quantized neural inference backends.
+  - `SLMConfig`: Granular configuration with context length (`n_ctx`), sampling controls (temperature, top_p, repeat_penalty), thread allocation, and search directory discovery.
+  - `SLMEngine`: Unified model-agnostic inference engine supporting GGUF execution via `llama-cpp-python` / `llama.dll`.
+  - **Auto-Discovery & Auto-Calibration**: Automatically discovers existing models in local project `models/`, user LM Studio caches (`~/.lmstudio/models`), or explicit paths, and auto-calibrates active tier (`standard` vs `pro`).
+  - **Constrained Rewriting Prompts (`prompts.py`)**: Segment-specific ChatML prompt templates for Arabic and English with strict non-negotiable mask token preservation (`__CITE_...__`, `__LEGAL_...__`, `__URL_...__`, `__CODE_...__`).
+  - **Zero-Downtime Graceful Fallback**: If no SLM model or runtime is loaded, automatically falls back to Phase 1 rule-based adapters, ensuring 100% offline reliability.
+- **Engine Pipeline & CLI Integration**:
+  - `EngineConfig`: Added `enable_local_slm`, `slm_model_path`, and `slm_model_tier` fields.
+  - `HumanizerEngine`: Integrated neural SLM pass before final unmasking and quality verification.
+  - `cli.py`: Added `--slm`, `--model-path`, and `--model-tier` command-line flags.
+- **SLM Automated Test Suite (`tests/test_slm.py`)**:
+  - 8 new unit tests covering configuration, tier detection, prompt synthesis, model discovery, token mask preservation, and fallback behavior.
+  - Total test suite expanded to 38 passing unit tests (100% Green).
 
 ## [0.3.0] - 2026-10-11
 

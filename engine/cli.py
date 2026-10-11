@@ -102,6 +102,12 @@ def build_config_from_args(args) -> EngineConfig:
     if args.flaws is not None:
         cfg.inject_human_flaws = True
         cfg.flaw_intensity = float(args.flaws)
+    if getattr(args, "slm", False):
+        cfg.enable_local_slm = True
+        if getattr(args, "model_path", None):
+            cfg.slm_model_path = args.model_path
+        if getattr(args, "model_tier", None):
+            cfg.slm_model_tier = args.model_tier
 
     return cfg
 
@@ -278,6 +284,9 @@ def main(argv=None) -> int:
     parser.add_argument("--no-burstiness", action="store_true", help="Disable sentence cadence and burstiness sculpting")
     parser.add_argument("--json", action="store_true", help="Emit structured JSON output")
     parser.add_argument("-q", "--quiet", action="store_true", help="Suppress banner and auxiliary logs")
+    parser.add_argument("--slm", action="store_true", help="Enable local Small Language Model (GGUF) neural rewriting")
+    parser.add_argument("--model-path", default=None, help="Explicit path to local .gguf model file")
+    parser.add_argument("--model-tier", default="auto", choices=["auto", "standard", "pro"], help="Model tier calibration (default: auto)")
 
     args = parser.parse_args(argv)
 

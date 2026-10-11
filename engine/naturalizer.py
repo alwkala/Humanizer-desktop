@@ -99,8 +99,29 @@ class HumanizerEngine:
         masked_text, mask_map = CitationMasker.mask(text, config=cfg)
         transformed = masked_text
 
-        # 2. Modular Bilingual Adaptive Transformation Layer (Arabic, English, Mixed)
+        # 2. Local Neural Edge SLM Layer (Optional Phase 2 Neural Pass)
         profile_to_use = getattr(cfg, "profile", profile) or profile
+        if getattr(cfg, "enable_local_slm", False):
+            try:
+                from .slm import SLMEngine, SLMConfig
+                slm_eng = SLMEngine.get_instance()
+                if cfg.slm_model_path and not slm_eng.is_available():
+                    slm_cfg = SLMConfig(
+                        model_path=cfg.slm_model_path,
+                        model_tier=cfg.slm_model_tier
+                    )
+                    slm_eng.load_model(slm_cfg)
+
+                det_lang = LanguageRouter.detect_language(transformed)
+                transformed = slm_eng.rewrite(
+                    text=transformed,
+                    segment=profile_to_use,
+                    language=det_lang
+                )
+            except Exception:
+                pass
+
+        # 3. Modular Bilingual Adaptive Transformation Layer (Arabic, English, Mixed)
         transformed = LanguageRouter.route_and_transform(
             text=transformed,
             config=cfg,
@@ -108,7 +129,7 @@ class HumanizerEngine:
             target_score=target_score
         )
 
-        # 3. Optional Human Flaw Injection (Off by default)
+        # 4. Optional Human Flaw Injection (Off by default)
         if cfg.inject_human_flaws and cfg.flaw_intensity > 0.0:
             transformed = cls._inject_human_flaws(transformed, intensity=cfg.flaw_intensity)
 

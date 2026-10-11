@@ -11,6 +11,7 @@ from .docx_processor import DocxProcessor, EngineProgress, TransformationResult
 from .naturalizer import HumanizerEngine
 from .adapters import BaseLanguageAdapter, ArabicAdapter, EnglishAdapter, LanguageRouter
 from .lexicons import StyleRegistry, StyleProfile
+from .slm import SLMEngine, SLMConfig, BaseModelInference
 
 __all__ = [
     "EngineConfig",
@@ -28,5 +29,8 @@ __all__ = [
     "EnglishAdapter",
     "LanguageRouter",
     "StyleRegistry",
-    "StyleProfile"
+    "StyleProfile",
+    "SLMEngine",
+    "SLMConfig",
+    "BaseModelInference"
 ]
