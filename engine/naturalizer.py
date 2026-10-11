@@ -63,10 +63,12 @@ class HumanizerEngine:
         profile: str = "universal",
         protect_citations: bool = True,
         config: Optional[EngineConfig] = None,
-        cancel_token: Optional[Callable[[], bool]] = None
+        cancel_token: Optional[Callable[[], bool]] = None,
+        session_tracker: Optional[object] = None
     ) -> Tuple[str, TextMetricsModel]:
         """
         Full transformation pipeline returning both transformed text and detailed metrics.
+        Supports cross-chunk DiscourseSessionTracker for document-wide connector memory.
         """
         if config is not None:
             cfg = config
@@ -128,7 +130,8 @@ class HumanizerEngine:
             text=transformed,
             config=cfg,
             profile=profile_to_use,
-            target_score=target_score
+            target_score=target_score,
+            tracker=session_tracker
         )
         if CitationMasker.tokens_intact(routed_candidate, mask_map):
             transformed = routed_candidate
@@ -177,11 +180,15 @@ class HumanizerEngine:
                 cfg = EngineConfig.universal()
             cfg.enable_citation_masking = protect_citations
 
+        from .discourse_tracker import DiscourseSessionTracker
+        doc_tracker = DiscourseSessionTracker()
+
         def para_transform(p_text: str) -> str:
             out_t, _ = cls.humanize_text_with_metrics(
                 text=p_text,
                 config=cfg,
-                cancel_token=cancel_token
+                cancel_token=cancel_token,
+                session_tracker=doc_tracker
             )
             return out_t
 

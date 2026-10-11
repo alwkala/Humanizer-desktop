@@ -13,6 +13,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Phase 4: Commercial Distribution & Packaging (v1.0.0)**:
   - Standalone Nuitka C++ compilation, Inno Setup dual installers (`Humanizer-Setup-Standard.exe` & `Humanizer-Setup-Pro.exe`), and Ed25519 node-locked licensing.
 
+## [0.4.2] - 2026-10-11
+
+### Added
+- **Cross-Paragraph Discourse State Tracker (`engine/discourse_tracker.py`)**:
+  - `DiscourseSessionTracker`: Stateful tracker recording connective occurrences across paragraphs and document processing sessions.
+  - Enabled whole-document connector balancing in `DocxProcessor` and `HumanizerEngine`, preventing repetitiveness across isolated paragraph chunks.
+
+### Fixed
+- **Root Faa Protection in Connector Rebalancing**: Protected genuine root/semantic Faa in words like `فضلاً`, `في المقابل`, and `فقط` from erroneous prefix-stripping.
+- **Conjunction Prefix (و / ف) Preservation in Verb Restructuring**: Completely overhauled `_VERBAL_MAPPINGS` to preserve coordinating conjunctions (`ويقوم بتدريب` $\to$ `ويدرّب`, `فيقوم بتنفيذ` $\to$ `فينفّذ`).
+- **Nominal Copula Restructuring & "هنا" Preservation**: Fixed rules to preserve "هنا" faithfully when present without hallucinating it when absent, eliminating arbitrary single-word `(\w+)` truncation.
+- **Quote Masking Token Isolation**: Added negative lookahead to `QUOTE_PATTERN` and recursive multi-pass unmasking in `CitationMasker`, preventing quotes from swallowing pre-masked entity tokens.
+- **Dialogue Speaker Tag Precision**: Added negative lookahead to `AR_DIALOGUE_SPEAKER_PATTERN` protecting section headings, numbered points, and list labels (`الهدف:`, `النتيجة:`, `أولاً:`) from being falsely masked as dialogue speakers.
+- **Burstiness Sentence Length Calibration**: Synchronized single-sentence length threshold in `sculpt_burstiness` to 18 words, allowing valid long compound sentences to be sculpted.
+- **Business & Marketing Lexicon Refinement**: Replaced misleading buzzwords with professional Arabic equivalents (`شغل كبير` $\to$ `عمل مكثف وواسع النطاق`, `زيادة البيع` $\to$ `نمو المبيعات`, `مهم جداً` $\to$ `بالغ الأهمية`).
+
 ## [0.4.1] - 2026-10-11
 
 ### Fixed

@@ -248,7 +248,9 @@ def test_conditional_false_friends():
         "وتسهم خطوط التجميع الحديثة في رفع مستويات الجودة الشاملة."
     )
     out = adapter.sculpt_burstiness(s, cfg)
-    assert "." in out
+    # Genuine verification: comma was replaced with a period, properly splitting the clauses!
+    assert "في الربع الأول." in out
+    assert "وتسهم خطوط التجميع" in out
 
 
 def test_deterministic_rebalancing():
@@ -272,3 +274,87 @@ def test_arabic_masks_and_tokens_intact():
     assert CitationMasker.tokens_intact(masked, mask_map)
     unmasked = CitationMasker.unmask(masked, mask_map)
     assert unmasked == text
+
+
+def test_nested_quote_mask_token_integrity():
+    """Verifies that quotes containing citations don't swallow tokens and unmask cleanly without leaks."""
+    from engine.citation_masker import CitationMasker
+    cfg = EngineConfig(enable_quote_masking=True, enable_citation_masking=True)
+    text = 'ذكر الباحث: "وفقاً لما ورد في (الغامدي، 2020) فإن التجربة قائمة".'
+    masked, mask_map = CitationMasker.mask(text, config=cfg)
+    assert CitationMasker.tokens_intact(masked, mask_map)
+    unmasked = CitationMasker.unmask(masked, mask_map)
+    assert unmasked == text
+    assert "__CITE_TOKEN_" not in unmasked
+
+
+def test_genuine_faa_not_stripped():
+    """Verifies that genuine root Faa in 'فضلاً' and 'في المقابل' is never stripped into 'ضلاً' or 'ي المقابل'."""
+    adapter = ArabicAdapter()
+    text = (
+        "تسهم التقنية في خفض التكاليف. وبالإضافة إلى ذلك ترفع الإنتاجية في كافة الفروع، "
+        "وبالإضافة إلى ذلك تعزز التواصل الفعال."
+    )
+    out = adapter.rebalance_connectors(text)
+    assert "وضلاً" not in out
+    assert "وي المقابل" not in out
+    assert "ضلاً عن ذلك" not in out
+
+
+def test_waw_and_faa_preserved_in_verbal_restructuring():
+    """Verifies that conjunction prefixes (و / ف) are strictly preserved during verbalization."""
+    adapter = ArabicAdapter()
+    text = "القسم يقوم بإعداد التقرير، ويقوم بتدريب الفريق، فيقوم بتنفيذ الخطة."
+    out = adapter.restructure_syntax(text)
+    assert "يعدّ التقرير" in out
+    assert "ويدرّب الفريق" in out
+    assert "فينفّذ الخطة" in out
+
+
+def test_huna_preserved_and_not_hallucinated():
+    """Verifies that 'هنا' is not injected when absent, and strictly preserved when present."""
+    adapter = ArabicAdapter()
+    # 1. No "هنا" in source -> must NOT hallucinate "هنا"
+    t1 = "الاستراتيجية المثالية هي تدريب الكوادر وبناء القدرات."
+    out1 = adapter.restructure_syntax(t1)
+    assert "تكمن الاستراتيجية المثلى في تدريب الكوادر" in out1
+    assert "هنا" not in out1
+
+    # 2. "هنا" present in source -> must strictly preserve "هنا"
+    t2 = "الهدف الأساسي هنا هو تحسين الجودة المؤسسية."
+    out2 = adapter.restructure_syntax(t2)
+    assert "يتمثل الهدف الأساسي هنا في تحسين الجودة" in out2
+
+
+def test_dialogue_speaker_does_not_mask_headings():
+    """Verifies that section headings and numbered lists ending in colons are not falsely masked as speakers."""
+    from engine.citation_masker import CitationMasker
+    cfg = EngineConfig(enable_dialogue_protection=True)
+    text = "الهدف: بناء بنية رقمية متينة.\nأولاً: البدء بمرحلة التحليل.\nالمحاور: أهلاً بكم في هذا اللقاء."
+    masked, mask_map = CitationMasker.mask(text, config=cfg)
+    assert "الهدف:" in masked
+    assert "أولاً:" in masked
+    assert "المحاور:" not in masked
+    assert CitationMasker.tokens_intact(masked, mask_map)
+
+
+def test_cross_paragraph_discourse_tracker():
+    """Verifies that DiscourseSessionTracker coordinates connector rotation across isolated paragraphs."""
+    from engine.discourse_tracker import DiscourseSessionTracker
+    adapter = ArabicAdapter()
+    tracker = DiscourseSessionTracker()
+
+    p1 = "بالإضافة إلى ذلك تساهم التقنية في خفض التكاليف بنسبة ملحوظة."
+    p2 = "بالإضافة إلى ذلك تعزز الحلول الرقمية الإنتاجية وتدعم فرق العمل."
+    p3 = "بالإضافة إلى ذلك تضمن المنظومة الاستجابة السريعة لمتطلبات السوق."
+
+    out1 = adapter.rebalance_connectors(p1, tracker=tracker)
+    out2 = adapter.rebalance_connectors(p2, tracker=tracker)
+    out3 = adapter.rebalance_connectors(p3, tracker=tracker)
+
+    # 1st paragraph keeps the original connector intact (keep_first)
+    assert "بالإضافة إلى ذلك" in out1
+    # 2nd and 3rd paragraphs must be rotated to alternative connectors
+    assert "بالإضافة إلى ذلك" not in out2
+    assert "بالإضافة إلى ذلك" not in out3
+

@@ -61,11 +61,12 @@ class LanguageRouter:
         text: str,
         config: EngineConfig,
         profile: str = "universal",
-        target_score: float = 0.15
+        target_score: float = 0.15,
+        tracker: Optional[object] = None
     ) -> str:
         """
         Routes text through the appropriate language adapter(s).
-        Preserves paragraph formatting and token masks.
+        Preserves paragraph formatting, token masks, and supports discourse state tracking.
         """
         if not text:
             return text
@@ -73,7 +74,9 @@ class LanguageRouter:
         primary_lang = cls.detect_language(text)
 
         if primary_lang == "ar":
-            return cls._ar_adapter.naturalize(text, config=config, profile=profile, target_score=target_score)
+            return cls._ar_adapter.naturalize(
+                text, config=config, profile=profile, target_score=target_score, tracker=tracker
+            )
         elif primary_lang == "en":
             return cls._en_adapter.naturalize(text, config=config, profile=profile, target_score=target_score)
         else:
@@ -87,14 +90,20 @@ class LanguageRouter:
 
                 p_lang = cls.detect_language(p)
                 if p_lang == "ar":
-                    transformed_paras.append(cls._ar_adapter.naturalize(p, config=config, profile=profile, target_score=target_score))
+                    transformed_paras.append(
+                        cls._ar_adapter.naturalize(
+                            p, config=config, profile=profile, target_score=target_score, tracker=tracker
+                        )
+                    )
                 elif p_lang == "en":
-                    transformed_paras.append(cls._en_adapter.naturalize(p, config=config, profile=profile, target_score=target_score))
+                    transformed_paras.append(
+                        cls._en_adapter.naturalize(p, config=config, profile=profile, target_score=target_score)
+                    )
                 else:
                     # In a single mixed paragraph, apply Arabic slop + English slop
                     res = cls._ar_adapter.clean_slop(p, config)
                     res = cls._en_adapter.clean_slop(res, config)
-                    res = cls._ar_adapter.rebalance_connectors(res)
+                    res = cls._ar_adapter.rebalance_connectors(res, tracker=tracker)
                     transformed_paras.append(res)
 
             return "\n\n".join(transformed_paras)

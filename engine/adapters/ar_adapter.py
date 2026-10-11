@@ -50,12 +50,17 @@ class ArabicAdapter(BaseLanguageAdapter):
 
         return result
 
-    def rebalance_connectors(self, text: str) -> str:
+    def rebalance_connectors(
+        self,
+        text: str,
+        tracker: Optional[object] = None
+    ) -> str:
         """
         Rebalances repetitive AI discourse connectors (e.g., 'بالإضافة إلى ذلك')
         by alternating with authentic, diverse Arabic transitional expressions.
         Preserves the first natural occurrence (keep_first=True) and uses a
         deterministic MD5 seed to guarantee 100% reproducible execution.
+        Supports cross-paragraph DiscourseSessionTracker for document-wide coherence.
         """
         if not text:
             return text
@@ -64,21 +69,31 @@ class ArabicAdapter(BaseLanguageAdapter):
         words_count = len(text.split())
         # Deterministic seed using MD5 hash (immune to Python process-level hash salting)
         seed = int(hashlib.md5(text.encode("utf-8")).hexdigest()[:8], 16)
+        _GENUINE_FAA_ROOTS = ("فضلاً", "في", "فقط", "فترة")
 
         for pattern_str, alternatives in ARABIC_REPETITIVE_CONNECTORS:
             matches = list(re.finditer(pattern_str, result))
             density_per_100 = (len(matches) / max(1, words_count)) * 100
 
-            # Only rebalance if connector is unnaturally repetitive
-            if len(matches) <= 1 or (words_count > 150 and density_per_100 < 0.6):
-                continue
+            has_prior = tracker is not None and getattr(tracker, "get_count", lambda k: 0)(pattern_str) > 0
+            if not has_prior:
+                if len(matches) <= 1 or (words_count > 150 and density_per_100 < 0.6):
+                    if tracker is not None and len(matches) == 1:
+                        getattr(tracker, "register_occurrence", lambda k: 1)(pattern_str)
+                    continue
 
             # Keep 1st occurrence intact; rotate alternatives for subsequent occurrences
             offset = 0
             alt_idx = seed % len(alternatives)
             for i, m in enumerate(matches):
-                if i == 0:
-                    continue  # keep_first guarantee
+                if tracker is not None:
+                    occ_num = getattr(tracker, "register_occurrence", lambda k: 1)(pattern_str)
+                    if occ_num == 1:
+                        continue  # keep_first across whole document session
+                    alt_idx = (seed + occ_num) % len(alternatives)
+                else:
+                    if i == 0:
+                        continue  # keep_first guarantee within paragraph
 
                 start, end = m.start() + offset, m.end() + offset
                 prefix = m.group(1) if m.re.groups >= 1 and m.group(1) else ""
@@ -86,11 +101,21 @@ class ArabicAdapter(BaseLanguageAdapter):
                 alt_idx += 1
 
                 # Cleanly attach clitic prefix without producing double conjunctions (e.g. avoid فوالواقع)
+                # Protect words with genuine root/semantic Faa (فضلاً، في، فقط) from being stripped!
                 if prefix:
-                    if chosen.startswith("و") or chosen.startswith("ف"):
+                    if chosen.startswith("و"):
+                        replacement = prefix + chosen[1:]
+                    elif chosen.startswith("ف") and not any(chosen.startswith(root) for root in _GENUINE_FAA_ROOTS):
                         replacement = prefix + chosen[1:]
                     else:
-                        replacement = prefix + chosen
+                        if prefix == "ف" and chosen.startswith("فضلاً"):
+                            replacement = chosen
+                        elif prefix == "ف" and chosen.startswith("في "):
+                            replacement = "ففي " + chosen[3:]
+                        elif prefix == "و" and chosen.startswith("في "):
+                            replacement = "وفي " + chosen[3:]
+                        else:
+                            replacement = prefix + chosen
                 else:
                     replacement = chosen
 
@@ -130,7 +155,7 @@ class ArabicAdapter(BaseLanguageAdapter):
             return text
 
         sentences = re.split(r"(?<=[.!?؟])\s+", text)
-        if len(sentences) < 2 and len(text.split()) < 20:
+        if len(sentences) < 2 and len(text.split()) < 18:
             return text
 
         result: List[str] = []
@@ -182,7 +207,8 @@ class ArabicAdapter(BaseLanguageAdapter):
         text: str,
         config: EngineConfig,
         profile: str = "universal",
-        target_score: float = 0.15
+        target_score: float = 0.15,
+        tracker: Optional[object] = None
     ) -> str:
         """
         Executes metric-driven Arabic naturalization pipeline in 3 cleanly decoupled stages:
@@ -199,7 +225,7 @@ class ArabicAdapter(BaseLanguageAdapter):
         if config.enable_ai_slop_cleansing:
             transformed = self.clean_slop(transformed, config)
 
-        transformed = self.rebalance_connectors(transformed)
+        transformed = self.rebalance_connectors(transformed, tracker=tracker)
 
         # Stage B: Syntactic Verbalization & Register Adaptation (NEVER skipped!)
         transformed = self.restructure_syntax(transformed)

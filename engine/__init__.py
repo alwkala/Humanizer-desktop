@@ -12,6 +12,7 @@ from .naturalizer import HumanizerEngine
 from .adapters import BaseLanguageAdapter, ArabicAdapter, EnglishAdapter, LanguageRouter
 from .lexicons import StyleRegistry, StyleProfile
 from .slm import SLMEngine, SLMConfig, BaseModelInference
+from .discourse_tracker import DiscourseSessionTracker
 
 __all__ = [
     "EngineConfig",
@@ -32,5 +33,6 @@ __all__ = [
     "StyleProfile",
     "SLMEngine",
     "SLMConfig",
-    "BaseModelInference"
+    "BaseModelInference",
+    "DiscourseSessionTracker",
 ]

@@ -85,18 +85,22 @@ class EnglishAdapter(BaseLanguageAdapter):
             transformed = self.sculpt_burstiness(transformed, config)
 
         # 3. Neural Adversarial Optimization (texthumanize)
+        # texthumanize is unaware of internal mask tokens (__..._TOKEN_...__) and can mangle them.
+        # Only run adversarial optimization if no mask tokens are present.
         if config.enable_neural_optimization and HAS_TEXTHUMANIZE:
-            try:
-                h_res = texthumanize.humanize(
-                    transformed,
-                    auto_evade=True,
-                    phantom=True,
-                    target_ai_score=target_score,
-                    intensity=75
-                )
-                if hasattr(h_res, "text") and h_res.text:
-                    transformed = h_res.text
-            except Exception:
-                pass
+            has_tokens = bool(re.search(r"__[A-Z]+_TOKEN_\d+__", transformed))
+            if not has_tokens:
+                try:
+                    h_res = texthumanize.humanize(
+                        transformed,
+                        auto_evade=True,
+                        phantom=True,
+                        target_ai_score=target_score,
+                        intensity=75
+                    )
+                    if hasattr(h_res, "text") and h_res.text:
+                        transformed = h_res.text
+                except Exception:
+                    pass
 
         return transformed

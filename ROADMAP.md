@@ -89,8 +89,19 @@ This roadmap tracks the development milestones of the standalone **Humanizer Des
   - [x] Decoupled `ArabicAdapter.naturalize()` pipeline into Stage A (Slop/Connectors), Stage B (Register Adaptation), and Stage C (Rhythm/Burstiness).
   - [x] Unit test suite expanded to 48 tests (100% Green).
 
-### Phase 2.2: Empirical Measurement & Rule Calibration (v0.4.2)
-- [ ] **Status: In Progress**
+### Phase 2.2: Cross-Paragraph State Memory & Linguistic Precision Hardening (v0.4.2)
+- [x] **Status: Completed** (2026-10-11)
+- **Deliverables**:
+  - [x] **Cross-Paragraph Discourse Tracker (`DiscourseSessionTracker`)**: Maintained document-wide connector memory preventing repetitive connectives across paragraph boundaries in Word and text files.
+  - [x] **Root Faa Protection**: Protected authentic semantic root Faa (`فضلاً`, `في المقابل`, `فقط`) from erroneous prefix stripping.
+  - [x] **Conjunction Prefix (و / ف) Preservation**: Guaranteed strict retention of coordinating conjunctions during verb restructuring.
+  - [x] **Faithful Copula Restructuring**: Eliminated "هنا" hallucinations and truncations in nominal copula verbalization.
+  - [x] **Quote Token Leakage Eradication**: Added negative lookahead to `QUOTE_PATTERN` and recursive multi-pass unmasking.
+  - [x] **Heading/Dialogue Disambiguation**: Protected document headings (`الهدف:`, `النتيجة:`, `أولاً:`) from false speaker tag masking.
+  - [x] Automated unit test suite expanded to 54 tests (100% Green).
+
+### Phase 2.3: Empirical Measurement & Rule Calibration (v0.4.3)
+- [ ] **Status: Planned**
 - **Deliverables**:
   - [ ] **Golden Evaluation Dataset**: Curate 50–100 benchmark texts across 3 registers (Academic, Business, Marketing) with paired reference human naturalizations.
   - [ ] **`TextMetricsEngine` v2**: Replace black-box AI detector target with interpretable metrics (discourse connector density per 100 words, trigram repetition rate, sentence length variance, and colloquial dialect leakage ratio).

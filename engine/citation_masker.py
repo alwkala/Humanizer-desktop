@@ -37,8 +37,10 @@ DIALOGUE_SPEAKER_PATTERN = re.compile(
 
 
 # Regex matching quoted text ("...", '...', «...», “...”)
+# Negative lookahead ensures it never swallows previously masked tokens
 QUOTE_PATTERN = re.compile(
-    r'["“«][^"”»\n]{2,200}["”»]|(?:^|(?<=[\s(]))\'[^\'\n]{2,100}\'(?=[.,!?;:\s)]|$)'
+    r'["“«](?![^"”»\n]*__[A-Z]+_TOKEN_)[^"”»\n]{2,200}["”»]|'
+    r"(?:^|(?<=[\s(]))\'(?![^\'\n]*__[A-Z]+_TOKEN_)[^\'\n]{2,100}\'(?=[.,!?;:\s)]|$)"
 )
 
 # Regex matching numbers, percentages, currency metrics
@@ -58,9 +60,13 @@ AR_LEGAL_ENTITY_PATTERN = re.compile(
     r"المادة\s+\(?\d+(?:[\s-][أ-يa-zA-Z\d]+)?\)?)"
 )
 
-# Regex matching Arabic dialogue speaker tags (e.g. "المحاور:", "الباحث:", "المتحدث:")
+# Regex matching Arabic dialogue speaker tags (e.g. "المحاور:", "الباحث:", "المتحدث 1:", "س:")
+# Negative lookahead protects document headings and numbered lists (الهدف:, النتيجة:, أولاً:)
 AR_DIALOGUE_SPEAKER_PATTERN = re.compile(
-    r"(?m)^(?:[\u0621-\u064A\s]{1,25}):"
+    r"(?m)^(?![\s]*(?:الهدف|النتيجة|ملاحظة|الملاحظة|تنبيه|أولاً|ثانياً|ثالثاً|رابعاً|خامساً|"
+    r"المطلب|المبحث|الفصل|الباب|تمهيد|خلاصة|الخلاصة|المسار|الحل|الاستراتيجية)\s*:)"
+    r"[\s]*(?:(?:المحاور|المتحدث|الباحث|السائل|المجيب|العميل|المرشح)(?:\s+[\dأ-يa-zA-Z]+|\s*\([\dأ-يa-zA-Z]+\))?|"
+    r"[سج]|(?:[\u0621-\u064A]{2,15}(?:\s+[\u0621-\u064A]{2,15}){0,2}))\s*:"
 )
 
 
@@ -94,24 +100,24 @@ class CitationMasker:
         if cfg.enable_url_masking:
             masked_text = URL_EMAIL_PATTERN.sub(make_repl("URL_TOKEN"), masked_text)
 
-        # 3. Dialogue Speaker protection (English & Arabic)
+        # 3. Quoted Text Protection (runs before citations to protect quoted citations atomically)
+        if getattr(cfg, "enable_quote_masking", False):
+            masked_text = QUOTE_PATTERN.sub(make_repl("QUOTE_TOKEN"), masked_text)
+
+        # 4. Dialogue Speaker protection (English & Arabic)
         if cfg.enable_dialogue_protection:
             masked_text = DIALOGUE_SPEAKER_PATTERN.sub(make_repl("SPEAKER_TOKEN"), masked_text)
             masked_text = AR_DIALOGUE_SPEAKER_PATTERN.sub(make_repl("SPEAKER_TOKEN"), masked_text)
 
-        # 4. Academic Citations (English & Arabic)
+        # 5. Academic Citations (English & Arabic)
         if cfg.enable_citation_masking:
             masked_text = CITATION_PATTERN.sub(make_repl("CITE_TOKEN"), masked_text)
             masked_text = AR_CITATION_PATTERN.sub(make_repl("CITE_TOKEN"), masked_text)
 
-        # 5. Statutory and Legal Entities (English & Arabic)
+        # 6. Statutory and Legal Entities (English & Arabic)
         if cfg.enable_legal_masking:
             masked_text = LEGAL_ENTITY_PATTERN.sub(make_repl("LEGAL_TOKEN"), masked_text)
             masked_text = AR_LEGAL_ENTITY_PATTERN.sub(make_repl("LEGAL_TOKEN"), masked_text)
-
-        # 6. Quoted Text Protection
-        if getattr(cfg, "enable_quote_masking", False):
-            masked_text = QUOTE_PATTERN.sub(make_repl("QUOTE_TOKEN"), masked_text)
 
         # 7. Numbers and Metrics Protection
         if getattr(cfg, "enable_number_masking", False) or getattr(cfg, "enable_local_slm", False):
@@ -132,8 +138,17 @@ class CitationMasker:
             return text
 
         unmasked = text
-        for token, original in mask_map.items():
-            unmasked = unmasked.replace(token, original)
+        # Iterative expansion (up to 3 passes) guarantees clean resolution of nested quotes
+        iteration = 0
+        while "__" in unmasked and iteration < 3:
+            changed = False
+            for token, original in mask_map.items():
+                if token in unmasked:
+                    unmasked = unmasked.replace(token, original)
+                    changed = True
+            iteration += 1
+            if not changed:
+                break
         return unmasked
 
 
