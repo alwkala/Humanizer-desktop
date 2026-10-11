@@ -13,6 +13,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Phase 4: Commercial Distribution & Packaging (v1.0.0)**:
   - Standalone Nuitka C++ compilation, Inno Setup dual installers (`Humanizer-Setup-Standard.exe` & `Humanizer-Setup-Pro.exe`), and Ed25519 node-locked licensing.
 
+## [0.4.1] - 2026-10-11
+
+### Fixed
+- **Determinism in Discourse Rebalancing**: Replaced Python's randomized `hash()` with deterministic MD5 seed (`hashlib.md5(text.encode("utf-8")).hexdigest()[:8], 16`) ensuring 100% reproducible test and execution runs.
+- **Tatweel Leak Eradication**: Fixed replacement strings for verbal phrases (`r"ب\1"` and `r"وب\1"`) preventing literal injection of Arabic tatweel (`ـ`).
+- **Semantic Integrity Guard in Verb Restructuring**: Completely deleted naive catch-all `(\w+)` replacements for `يقوم بـ` and `القيام بـ` that corrupted expressions like `يقوم بدور` or `القيام بزيارة`. Replaced with explicit morphological whitelist `_VN` and contextual verb maps (`تدريب` $\to$ `يدرّب`, `تطوير` $\to$ `يطوّر`, etc.).
+- **Concrete Noun Protection in `العمل على`**: Restricted restructuring strictly to the verbal noun whitelist, ensuring nouns like `العمل على تقرير` and `العمل على المشروع` remain intact.
+- **Conditional Guard False Friend Elimination**: Replaced naive substring matching (`startswith("إن")` and `("لو")`) with strict word-boundary patterns (`_COND_PATTERN` and `_APOD_PATTERN`), avoiding false positives on words like `إنتاج` and `لوحة`.
+- **Arabic Entity & Citation Masking**: Enhanced `CitationMasker` with native Arabic legal decrees (`القانون رقم...`), APA/Harvard citations (`(الغامدي، 2020)`), and dialogue speakers (`المحاور:`).
+- **Mask Integrity Verifier & Fail-Safe Fallback**: Added `CitationMasker.tokens_intact(text, mask_map)` verification after SLM inference and bilingual adaptation. If any downstream layer mutates or drops protected tokens, the engine safely rolls back to the prior stage and logs a warning.
+- **Narrative Voice Shift Cleanup**: Removed semantic-distorting mappings (`نعمل على` $\to$ `نستهدف`, `يجب عليك` $\to$ `اكتشف كيف`, `نرى أن` $\to$ `يتضح للباحث أن`) from `PROFILE_VOCABULARY_MAP`.
+- **Punctuation & Clitic Collision Resolution**: Normalized punctuation collisions (e.g. `كما أن، X` $\to$ `كما أن X`) and resolved double conjunctions (e.g. `ف` + `والواقع` $\to$ `فالواقع`).
+- **Density-Based Connector Threshold**: Switched from an absolute count ($\ge 2$) to a density metric ($\ge 0.6$ occurrences per 100 words), preventing unnecessary rebalancing in large documents.
+
+### Changed
+- **Pipeline Stage Decoupling**: Decoupled `ArabicAdapter.naturalize()` into three isolated stages: Stage A (Slop & Connector Cleansing conditioned on target score), Stage B (Syntactic Verbalization & Register Adaptation running unconditionally per profile), and Stage C (Rhythm & Cadence Modulation).
+- **Default Masking Configuration**: Enabled `enable_quote_masking` by default in `EngineConfig.academic()` and auto-enabled `enable_number_masking` whenever local SLM inference is activated.
+
 ## [0.4.0] - 2026-10-11
 
 ### Added

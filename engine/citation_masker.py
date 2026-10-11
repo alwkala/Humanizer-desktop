@@ -47,6 +47,23 @@ NUMBER_METRIC_PATTERN = re.compile(
 )
 
 
+# Regex matching Arabic & bilingual citations (e.g. (الغامدي، 2020), (Smith et al., 2023))
+AR_CITATION_PATTERN = re.compile(
+    r"\([^()\n]{2,60}?[،,]\s*\d{4}[a-z]?(?:[،,]\s*ص{1,2}\.?\s*\d+(?:-\d+)?)?\)"
+)
+
+# Regex matching Arabic legal statutes, decrees, acts, regulations, and articles
+AR_LEGAL_ENTITY_PATTERN = re.compile(
+    r"(?:(?:القانون|المرسوم(?:\s+بقانون)?|القرار|اللائحة|الأمر\s+الملكي)\s+رقم\s+\(?\d+[\d/]*\)?(?:\s+لسنة\s+\d{4})?|"
+    r"المادة\s+\(?\d+(?:[\s-][أ-يa-zA-Z\d]+)?\)?)"
+)
+
+# Regex matching Arabic dialogue speaker tags (e.g. "المحاور:", "الباحث:", "المتحدث:")
+AR_DIALOGUE_SPEAKER_PATTERN = re.compile(
+    r"(?m)^(?:[\u0621-\u064A\s]{1,25}):"
+)
+
+
 class CitationMasker:
     """Safely masks and unmasks sensitive text entities across academic, dialogue, and general contexts."""
 
@@ -77,27 +94,37 @@ class CitationMasker:
         if cfg.enable_url_masking:
             masked_text = URL_EMAIL_PATTERN.sub(make_repl("URL_TOKEN"), masked_text)
 
-        # 3. Dialogue Speaker protection
+        # 3. Dialogue Speaker protection (English & Arabic)
         if cfg.enable_dialogue_protection:
             masked_text = DIALOGUE_SPEAKER_PATTERN.sub(make_repl("SPEAKER_TOKEN"), masked_text)
+            masked_text = AR_DIALOGUE_SPEAKER_PATTERN.sub(make_repl("SPEAKER_TOKEN"), masked_text)
 
-        # 4. Harvard / Academic Citations
+        # 4. Academic Citations (English & Arabic)
         if cfg.enable_citation_masking:
             masked_text = CITATION_PATTERN.sub(make_repl("CITE_TOKEN"), masked_text)
+            masked_text = AR_CITATION_PATTERN.sub(make_repl("CITE_TOKEN"), masked_text)
 
-        # 5. Statutory and Legal Entities
+        # 5. Statutory and Legal Entities (English & Arabic)
         if cfg.enable_legal_masking:
             masked_text = LEGAL_ENTITY_PATTERN.sub(make_repl("LEGAL_TOKEN"), masked_text)
+            masked_text = AR_LEGAL_ENTITY_PATTERN.sub(make_repl("LEGAL_TOKEN"), masked_text)
 
         # 6. Quoted Text Protection
         if getattr(cfg, "enable_quote_masking", False):
             masked_text = QUOTE_PATTERN.sub(make_repl("QUOTE_TOKEN"), masked_text)
 
         # 7. Numbers and Metrics Protection
-        if getattr(cfg, "enable_number_masking", False):
+        if getattr(cfg, "enable_number_masking", False) or getattr(cfg, "enable_local_slm", False):
             masked_text = NUMBER_METRIC_PATTERN.sub(make_repl("NUM_TOKEN"), masked_text)
 
         return masked_text, mask_map
+
+    @staticmethod
+    def tokens_intact(text: str, mask_map: Dict[str, str]) -> bool:
+        """Verifies that all protected entity tokens exist exactly once in the transformed text."""
+        if not mask_map:
+            return True
+        return all(text.count(token) == 1 for token in mask_map)
 
     @classmethod
     def unmask(cls, text: str, mask_map: Dict[str, str]) -> str:

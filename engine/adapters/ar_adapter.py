@@ -7,6 +7,7 @@ segment-aware vocabulary enrichment, and rhythm/burstiness sculpting.
 
 import re
 from typing import Optional, List
+import hashlib
 from .base_adapter import BaseLanguageAdapter
 from ..config import EngineConfig
 from ..lexicons.slop_lexicon import SLOP_REPLACEMENTS
@@ -16,6 +17,14 @@ from ..lexicons.arabic_synonyms import (
     ARABIC_SYNTACTIC_RESTRUCTURING,
 )
 from ..lexicons.registry import StyleRegistry
+
+# Compiled regex guards with explicit word boundaries to prevent false friends (e.g., إنتاج، لوحة)
+_COND_PATTERN = re.compile(
+    r"^[وف]?(?:إذا|إذ|لو|إن|لئن|طالما|حينما|كلما|مهما|بما\s+أن|حيث\s+أن|نظراً\s+لأن)(?=\s|$)"
+)
+_APOD_PATTERN = re.compile(
+    r"^[وف]?(?:فإن|فقد|فهو|فهي|فلن|فلا|فليس|فمن)(?=\s|$)"
+)
 
 
 class ArabicAdapter(BaseLanguageAdapter):
@@ -41,50 +50,59 @@ class ArabicAdapter(BaseLanguageAdapter):
 
         return result
 
-    CONDITIONAL_PREFIXES = (
-        "إذا", "لو", "إن", "لئن", "طالما", "حينما", "كلما", "بما أن", "نظراً لأن", "حيث أن", "مهما"
-    )
-    APODOSIS_PREFIXES = ("فإن", "فقد", "فهو", "فهي", "فلن", "فلا", "فليس", "فمن")
-
     def rebalance_connectors(self, text: str) -> str:
         """
         Rebalances repetitive AI discourse connectors (e.g., 'بالإضافة إلى ذلك')
         by alternating with authentic, diverse Arabic transitional expressions.
-        Preserves the first natural occurrence (keep_first=True) and seeds
-        alternative rotation to eliminate predictable machine signatures.
+        Preserves the first natural occurrence (keep_first=True) and uses a
+        deterministic MD5 seed to guarantee 100% reproducible execution.
         """
         if not text:
             return text
 
         result = text
-        seed = abs(hash(text))
+        words_count = len(text.split())
+        # Deterministic seed using MD5 hash (immune to Python process-level hash salting)
+        seed = int(hashlib.md5(text.encode("utf-8")).hexdigest()[:8], 16)
 
         for pattern_str, alternatives in ARABIC_REPETITIVE_CONNECTORS:
             matches = list(re.finditer(pattern_str, result))
-            if len(matches) <= 1:
-                # If only one occurrence, keep natural and intact
+            density_per_100 = (len(matches) / max(1, words_count)) * 100
+
+            # Only rebalance if connector is unnaturally repetitive
+            if len(matches) <= 1 or (words_count > 150 and density_per_100 < 0.6):
                 continue
 
-            # If repeated multiple times: keep first occurrence, rebalance subsequent occurrences
+            # Keep 1st occurrence intact; rotate alternatives for subsequent occurrences
             offset = 0
             alt_idx = seed % len(alternatives)
             for i, m in enumerate(matches):
                 if i == 0:
-                    continue  # keep_first guarantee: do not touch the first natural occurrence
+                    continue  # keep_first guarantee
 
                 start, end = m.start() + offset, m.end() + offset
                 prefix = m.group(1) if m.re.groups >= 1 and m.group(1) else ""
                 chosen = alternatives[alt_idx % len(alternatives)]
                 alt_idx += 1
 
-                # If original had a clitic prefix like 'و' or 'ف' and replacement doesn't, attach it
-                if prefix and not chosen.startswith(prefix):
-                    replacement = prefix + chosen
+                # Cleanly attach clitic prefix without producing double conjunctions (e.g. avoid فوالواقع)
+                if prefix:
+                    if chosen.startswith("و") or chosen.startswith("ف"):
+                        replacement = prefix + chosen[1:]
+                    else:
+                        replacement = prefix + chosen
                 else:
                     replacement = chosen
 
-                result = result[:start] + replacement + result[end:]
-                offset += len(replacement) - (m.end() - m.start())
+                # Check if original was followed by a comma, and clean up if alternative needs a clause
+                has_comma_after = (end < len(result) and result[end:end+2] in [", ", "، "])
+                if has_comma_after and chosen in ["كما أن", "والواقع أن", "يُضاف إلى هذا"]:
+                    # Absorb the comma so we don't output "كما أن، X"
+                    result = result[:start] + replacement + " " + result[end+2:].lstrip()
+                    offset += (len(replacement) + 1) - (m.end() + 2 - m.start())
+                else:
+                    result = result[:start] + replacement + result[end:]
+                    offset += len(replacement) - (m.end() - m.start())
 
         return result
 
@@ -106,7 +124,7 @@ class ArabicAdapter(BaseLanguageAdapter):
         """
         Modulates Arabic sentence rhythm and length distribution.
         Breaks excessively long clauses connected by commas or conjunctions
-        while strictly protecting conditional and causal clauses from syntactic mutilation.
+        while strictly protecting conditional and causal clauses with explicit word boundaries.
         """
         if not text or not config.enable_burstiness_sculpting:
             return text
@@ -124,10 +142,10 @@ class ArabicAdapter(BaseLanguageAdapter):
                 first_part = parts[0].strip()
                 second_part = parts[1].strip()
 
-                # Guard against breaking conditional / causal compound clauses
+                # Robust boundary guard against breaking conditional/causal compound clauses
                 is_conditional = (
-                    any(first_part.startswith(p) for p in self.CONDITIONAL_PREFIXES) or
-                    any(second_part.startswith(p) for p in self.APODOSIS_PREFIXES)
+                    bool(_COND_PATTERN.search(first_part)) or
+                    bool(_APOD_PATTERN.search(second_part))
                 )
 
                 # Add a full stop to first clause only if it forms an independent coherent thought
@@ -167,35 +185,27 @@ class ArabicAdapter(BaseLanguageAdapter):
         target_score: float = 0.15
     ) -> str:
         """
-        Executes metric-driven Arabic naturalization pipeline.
-        Features early-stopping feedback loop if target_score is achieved.
+        Executes metric-driven Arabic naturalization pipeline in 3 cleanly decoupled stages:
+          - Stage A: AI Slop Cleansing & Discourse Connector Rebalancing.
+          - Stage B: Syntactic Restructuring & Domain Register Adaptation (ALWAYS executed per profile).
+          - Stage C: Rhythm & Burstiness Modulation (governed by target_burstiness).
         """
         if not text:
             return text
 
         transformed = text
 
-        # 1. AI Slop Cleansing
+        # Stage A: AI Slop Cleansing & Connector Rebalancing
         if config.enable_ai_slop_cleansing:
             transformed = self.clean_slop(transformed, config)
 
-        # 2. Syntactic & Copula Verbalization Restructuring
-        transformed = self.restructure_syntax(transformed)
-
-        # 3. Dynamic Measurement Feedback Loop (Early-stopping if target_score reached)
-        if target_score > 0.0 and len(transformed.split()) >= 15:
-            from ..text_metrics import TextMetricsEngine
-            current_metrics = TextMetricsEngine.analyze(transformed)
-            if current_metrics.is_ai_slop_clean and current_metrics.ai_detector_score <= target_score:
-                return transformed
-
-        # 4. Conjunction Rebalancing (keep_first=True)
         transformed = self.rebalance_connectors(transformed)
 
-        # 5. Domain Profile Vocabulary Calibration
+        # Stage B: Syntactic Verbalization & Register Adaptation (NEVER skipped!)
+        transformed = self.restructure_syntax(transformed)
         transformed = self.apply_profile_vocabulary(transformed, profile_id=profile)
 
-        # 6. Burstiness & Cadence Sculpting (Guarded against conditional mutilation)
+        # Stage C: Rhythm & Burstiness Modulation (Guided by target_burstiness)
         if config.enable_burstiness_sculpting:
             transformed = self.sculpt_burstiness(transformed, config)
 

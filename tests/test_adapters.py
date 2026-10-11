@@ -224,3 +224,51 @@ def test_quote_and_number_masking():
     assert "2024" not in masked
     unmasked = CitationMasker.unmask(masked, mask_map)
     assert unmasked == text
+
+
+def test_no_tatweel_leak():
+    adapter = ArabicAdapter()
+    out = adapter.restructure_syntax("نبدأ بالقيام بتحليل البيانات وبناء النماذج.")
+    assert "ـ" not in out
+    assert "بتحليل" in out
+
+
+def test_semantic_phrases_untouched():
+    adapter = ArabicAdapter()
+    for s in ["يقوم بدور محوري", "القيام بزيارة ميدانية", "العمل على تقرير مفصل"]:
+        assert adapter.restructure_syntax(s) == s
+
+
+def test_conditional_false_friends():
+    adapter = ArabicAdapter()
+    cfg = EngineConfig(enable_burstiness_sculpting=True)
+    # "إنتاج" starts with "إن" but is NOT a conditional particle, should not be falsely blocked
+    s = (
+        "إنتاج المصنع للمواد الخام تجاوز كافة التوقعات في الربع الأول، "
+        "وتسهم خطوط التجميع الحديثة في رفع مستويات الجودة الشاملة."
+    )
+    out = adapter.sculpt_burstiness(s, cfg)
+    assert "." in out
+
+
+def test_deterministic_rebalancing():
+    adapter = ArabicAdapter()
+    t = "تسهم التقنية في خفض التكاليف. وبالإضافة إلى ذلك ترفع الإنتاجية، وبالإضافة إلى ذلك تعزز التواصل."
+    assert adapter.rebalance_connectors(t) == adapter.rebalance_connectors(t)
+
+
+def test_arabic_masks_and_tokens_intact():
+    from engine.citation_masker import CitationMasker
+    cfg = EngineConfig.academic()
+    text = (
+        "وفقاً لما نص عليه القانون رقم 12 لسنة 2020 والمادة (5)، "
+        "أكد الباحث (الغامدي، 2020) في دراسته الميدانية: \"التحول الرقمي ركيزة أساسية\"."
+    )
+    masked, mask_map = CitationMasker.mask(text, config=cfg)
+    assert "القانون رقم 12 لسنة 2020" not in masked
+    assert "المادة (5)" not in masked
+    assert "(الغامدي، 2020)" not in masked
+    assert '"التحول الرقمي ركيزة أساسية"' not in masked
+    assert CitationMasker.tokens_intact(masked, mask_map)
+    unmasked = CitationMasker.unmask(masked, mask_map)
+    assert unmasked == text

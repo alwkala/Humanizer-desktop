@@ -79,6 +79,24 @@ This roadmap tracks the development milestones of the standalone **Humanizer Des
   - [x] Segment-tailored prompt templates (`prompts.py`) and strict token mask preservation (`__CITE_...__`).
   - [x] Comprehensive automated unit test suite (`tests/test_slm.py`): 8/8 tests passed, expanding total test suite to 38 unit tests (100% Green).
 
+### Phase 2.1: Arabic NLP Hardening & Deterministic Calibration (v0.4.1)
+- [x] **Status: Completed** (2026-10-11)
+- **Deliverables**:
+  - [x] Resolved 10 silent bugs in Arabic NLP rules (Tatweel injection eradication, verbal noun whitelisting `_VN`, concrete noun protection).
+  - [x] Deterministic execution: MD5-seeded hashing for connector rebalancing replacing non-deterministic `hash()`.
+  - [x] Strict word-boundary guards for conditional statements (`_COND_PATTERN` and `_APOD_PATTERN`) eliminating false friends (`إنتاج`, `لوحة`).
+  - [x] Arabic entity masks added to `CitationMasker` (Legal decrees, APA/Harvard citations, dialogue tags) and post-stage `tokens_intact` verification.
+  - [x] Decoupled `ArabicAdapter.naturalize()` pipeline into Stage A (Slop/Connectors), Stage B (Register Adaptation), and Stage C (Rhythm/Burstiness).
+  - [x] Unit test suite expanded to 48 tests (100% Green).
+
+### Phase 2.2: Empirical Measurement & Rule Calibration (v0.4.2)
+- [ ] **Status: In Progress**
+- **Deliverables**:
+  - [ ] **Golden Evaluation Dataset**: Curate 50–100 benchmark texts across 3 registers (Academic, Business, Marketing) with paired reference human naturalizations.
+  - [ ] **`TextMetricsEngine` v2**: Replace black-box AI detector target with interpretable metrics (discourse connector density per 100 words, trigram repetition rate, sentence length variance, and colloquial dialect leakage ratio).
+  - [ ] **YAML Rule Migration**: Migrate hardcoded regex patterns to declarative YAML rule packs with explicit metadata (`keep_first`, `risk`, `needs`, `tests`).
+  - [ ] **Egyptian Dialect to MSA Normalizer**: Independent translation layer for conversational dialect leakage (e.g. `كويسة`, `فلوس`, `شغل كبير`).
+
 ---
 
 ### Phase 3: Desktop Productization & Fully Bilingual PySide6 UI (v0.5.0)

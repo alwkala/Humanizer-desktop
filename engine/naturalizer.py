@@ -113,21 +113,25 @@ class HumanizerEngine:
                     slm_eng.load_model(slm_cfg)
 
                 det_lang = LanguageRouter.detect_language(transformed)
-                transformed = slm_eng.rewrite(
+                slm_candidate = slm_eng.rewrite(
                     text=transformed,
                     segment=profile_to_use,
                     language=det_lang
                 )
+                if CitationMasker.tokens_intact(slm_candidate, mask_map):
+                    transformed = slm_candidate
             except Exception:
                 pass
 
         # 3. Modular Bilingual Adaptive Transformation Layer (Arabic, English, Mixed)
-        transformed = LanguageRouter.route_and_transform(
+        routed_candidate = LanguageRouter.route_and_transform(
             text=transformed,
             config=cfg,
             profile=profile_to_use,
             target_score=target_score
         )
+        if CitationMasker.tokens_intact(routed_candidate, mask_map):
+            transformed = routed_candidate
 
         # 4. Optional Human Flaw Injection (Off by default)
         if cfg.inject_human_flaws and cfg.flaw_intensity > 0.0:

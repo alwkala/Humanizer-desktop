@@ -84,6 +84,7 @@ class EngineConfig:
             quality_gate_mode="UNIVERSAL",
             enable_citation_masking=True,
             enable_legal_masking=True,
+            enable_quote_masking=True,
             enable_ai_slop_cleansing=True,
             enable_burstiness_sculpting=True
         )
