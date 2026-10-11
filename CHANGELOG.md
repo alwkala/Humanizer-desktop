@@ -20,6 +20,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - 6 new automated pytest cases validating help menus, text transformation, JSON output, quiet mode, and `.docx` roundtrip processing.
   - Total automated test suite expanded to 21 passing unit tests (100% Green).
 
+### Fixed
+- **Unicode Multilingual Word Tokenization & Metrics (`engine/text_metrics.py`)**:
+  - Replaced ASCII-only regex (`\b[A-Za-z]+\b`) with Unicode category letter matching (`[^\W\d_]+`), fixing an issue where non-Latin (Arabic/multilingual) words were completely ignored in word count and TTR lexical diversity.
+  - Added Arabic sentence boundary punctuation (`؟`, `؛`) to sentence splitting.
+  - Integrated Arabic AI slop hallmark patterns (e.g. `في عالم اليوم المتسارع`, `تلعب دوراً محورياً`, `تسليط الضوء على`) and organic natural replacements.
+- **Neural Optimization Integration & Multilingual Cadence (`engine/naturalizer.py`)**:
+  - Fixed `texthumanize` import and invocation using top-level `humanize()` API with adversarial phantom optimization.
+  - Upgraded burstiness sculpting `_sculpt_burstiness()` to break monotonic sentences across both Arabic commas (`، `) and English commas (`, `).
+
 ## [0.2.1] - 2026-10-11
 
 ### Added

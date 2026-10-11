@@ -14,22 +14,18 @@ from .quality_gate import QualityGate
 from .docx_processor import DocxProcessor, EngineProgress, TransformationResult
 
 try:
-    from texthumanize import Humanizer as NeuralHumanizer
+    import texthumanize
     HAS_TEXTHUMANIZE = True
-except ImportError:
+except (ImportError, Exception):
     HAS_TEXTHUMANIZE = False
 
 
 class HumanizerEngine:
     """Enterprise text naturalization and AI detection bypass engine."""
 
-    _neural_instance = None
-
     @classmethod
     def get_neural_engine(cls):
-        if cls._neural_instance is None and HAS_TEXTHUMANIZE:
-            cls._neural_instance = NeuralHumanizer()
-        return cls._neural_instance
+        return texthumanize if HAS_TEXTHUMANIZE else None
 
     def __init__(self, default_config: Optional[EngineConfig] = None):
         self.default_config = default_config or EngineConfig.universal()
@@ -107,13 +103,19 @@ class HumanizerEngine:
             transformed = cls._sculpt_burstiness(transformed)
 
         # 4. Neural Adversarial Optimization Layer
-        if cfg.enable_neural_optimization:
-            neural_eng = cls.get_neural_engine()
-            if neural_eng is not None:
-                try:
-                    transformed = neural_eng.humanize(transformed)
-                except Exception:
-                    pass
+        if cfg.enable_neural_optimization and HAS_TEXTHUMANIZE:
+            try:
+                h_res = texthumanize.humanize(
+                    transformed,
+                    auto_evade=True,
+                    phantom=True,
+                    target_ai_score=target_score,
+                    intensity=75
+                )
+                if hasattr(h_res, "text") and h_res.text:
+                    transformed = h_res.text
+            except Exception:
+                pass
 
         # 5. Optional Human Flaw Injection (Off by default)
         if cfg.inject_human_flaws and cfg.flaw_intensity > 0.0:
@@ -204,17 +206,22 @@ class HumanizerEngine:
     @staticmethod
     def _sculpt_burstiness(text: str) -> str:
         """Modulates sentence length distributions to break monotonic AI rhythm."""
-        sentences = re.split(r"(?<=[.!?])\s+", text)
-        if len(sentences) < 3:
+        sentences = re.split(r"(?<=[.!?؟])\s+", text)
+        if len(sentences) < 2:
             return text
 
         result = []
         for s in sentences:
             words = s.split()
-            if len(words) >= 32 and ", " in s:
-                parts = s.split(", ", 1)
-                result.append(parts[0] + ".")
-                result.append(parts[1].capitalize())
+            if len(words) >= 20 and (", " in s or "، " in s):
+                if "، " in s:
+                    parts = s.split("، ", 1)
+                    result.append(parts[0] + ".")
+                    result.append(parts[1])
+                elif ", " in s:
+                    parts = s.split(", ", 1)
+                    result.append(parts[0] + ".")
+                    result.append(parts[1].capitalize())
             else:
                 result.append(s)
 

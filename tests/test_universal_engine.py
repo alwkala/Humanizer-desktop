@@ -102,12 +102,12 @@ def test_toggle_ai_slop_cleansing():
     sample = "We must delve into this tapestry."
 
     # Cleansing enabled:
-    cfg_clean = EngineConfig(enable_ai_slop_cleansing=True)
+    cfg_clean = EngineConfig(enable_ai_slop_cleansing=True, enable_neural_optimization=False)
     out_clean, _ = HumanizerEngine.humanize_text_with_metrics(sample, config=cfg_clean)
     assert "delve" not in out_clean
 
     # Cleansing disabled:
-    cfg_raw = EngineConfig(enable_ai_slop_cleansing=False)
+    cfg_raw = EngineConfig(enable_ai_slop_cleansing=False, enable_neural_optimization=False)
     out_raw, _ = HumanizerEngine.humanize_text_with_metrics(sample, config=cfg_raw)
     assert "delve" in out_raw
 
@@ -117,11 +117,12 @@ def test_toggle_human_flaw_injection():
 
     # Flaws disabled (default):
     cfg_clean = EngineConfig.universal()
+    cfg_clean.enable_neural_optimization = False
     out_clean, _ = HumanizerEngine.humanize_text_with_metrics(sample, config=cfg_clean)
     assert "Moreover," in out_clean or "Furthermore," in out_clean
 
     # Flaws enabled (simulating human/student):
-    cfg_flaws = EngineConfig(inject_human_flaws=True, flaw_intensity=1.0)
+    cfg_flaws = EngineConfig(inject_human_flaws=True, flaw_intensity=1.0, enable_neural_optimization=False)
     out_flaws, _ = HumanizerEngine.humanize_text_with_metrics(sample, config=cfg_flaws)
     assert len(out_flaws) > 10
 

@@ -9,7 +9,7 @@ import math
 from typing import List, Dict, Any, Optional
 from dataclasses import dataclass, field
 
-# Strict AI Hallmark tokens
+# Strict AI Hallmark tokens (English & Multilingual)
 AI_HALLMARK_PATTERNS = [
     r"\bdelve\b",
     r"\bdelving\b",
@@ -25,6 +25,15 @@ AI_HALLMARK_PATTERNS = [
     r"\bin\s+today's\s+fast-paced\s+world\b",
     r"\b(?:competitive\s+)?landscape\b",
     r"\bfostering\s+an\s+environment\b",
+    # Arabic AI Hallmarks
+    r"\bفي\s+عالم\s+اليوم\s+المتسارع\b",
+    r"\bتلعب\s+دوراً\s+محورياً\b|\bيلعب\s+دوراً\s+محورياً\b",
+    r"\bتسليط\s+الضوء\s+على\b",
+    r"\bنسيج\s+معقد\b",
+    r"\bحجر\s+الزاوية\b",
+    r"\bمن\s+الجدير\s+بالذكر\s+أن\b",
+    r"\bمن\s+الأهمية\s+بمكان\b",
+    r"\bالغوص\s+في\b",
 ]
 
 # AI Hallmark Replacements Dictionary
@@ -48,6 +57,16 @@ SLOP_REPLACEMENTS = [
     (r"\bin\s+today's\s+fast-paced\s+world\b", "in current practice"),
     (r"\bcompetitive\s+landscape\b", "market conditions"),
     (r"\bfostering\s+an\s+environment\b", "building a culture"),
+    # Arabic AI Slop Replacements
+    (r"\bفي\s+عالم\s+اليوم\s+المتسارع\b", "في الممارسة الحالية"),
+    (r"\bتلعب\s+دوراً\s+محورياً\b", "تعتبر ركيزة أساسية"),
+    (r"\bيلعب\s+دوراً\s+محورياً\b", "يمثل عاملاً أساسياً"),
+    (r"\bتسليط\s+الضوء\s+على\b", "دراسة"),
+    (r"\bنسيج\s+معقد\b", "بنية مركبة"),
+    (r"\bحجر\s+الزاوية\b", "الأساس"),
+    (r"\bمن\s+الجدير\s+بالذكر\s+أن\b", "جدير بالذكر أن"),
+    (r"\bمن\s+الأهمية\s+بمكان\b", "من الضروري"),
+    (r"\bالغوص\s+في\b", "بحث"),
 ]
 
 # ESL grammatical error indicators
@@ -138,11 +157,11 @@ class TextMetricsEngine:
         if not text or not text.strip():
             return TextMetricsModel(target_level=target_level)
 
-        # 1. Tokenization & Counts
-        words = re.findall(r"\b[A-Za-z]+(?:'[A-Za-z]+)?\b", text)
+        # 1. Tokenization & Counts (Unicode-Aware Multilingual)
+        words = [w for w in re.findall(r"\b[^\W\d_]+(?:['’\-][^\W\d_]+)?\b", text, flags=re.UNICODE) if w]
         word_count = len(words)
 
-        raw_sentences = re.split(r"[.!?]+(?:\s+|$)", text)
+        raw_sentences = re.split(r"[.!?؟]+(?:\s+|$)", text)
         sentences = [s.strip() for s in raw_sentences if len(s.strip()) > 3]
         sentence_count = len(sentences)
 
@@ -151,7 +170,7 @@ class TextMetricsEngine:
 
         # 2. Sentence Length Statistics & Burstiness
         if sentence_count > 0:
-            sentence_lengths = [len(re.findall(r"\b\w+\b", s)) for s in sentences]
+            sentence_lengths = [len(re.findall(r"\b[^\W\d_]+\b", s, flags=re.UNICODE)) for s in sentences]
             avg_sentence_len = sum(sentence_lengths) / sentence_count
             variance = sum((l - avg_sentence_len) ** 2 for l in sentence_lengths) / sentence_count
             std_dev = math.sqrt(variance)

@@ -154,13 +154,13 @@ def run_audit():
     # 8. Granular Layer Toggles Audit
     toggle_sample = "Prior work (Smith, 2020) requires us to delve into market dynamics."
     # Turn off masking and slop cleansing
-    cfg_raw = EngineConfig(enable_citation_masking=False, enable_ai_slop_cleansing=False)
+    cfg_raw = EngineConfig(enable_citation_masking=False, enable_ai_slop_cleansing=False, enable_neural_optimization=False)
     out_raw, _ = HumanizerEngine.humanize_text_with_metrics(toggle_sample, config=cfg_raw)
     assert "(Smith, 2020)" in out_raw
     assert "delve into" in out_raw
 
     # Turn on masking and slop cleansing
-    cfg_clean = EngineConfig(enable_citation_masking=True, enable_ai_slop_cleansing=True)
+    cfg_clean = EngineConfig(enable_citation_masking=True, enable_ai_slop_cleansing=True, enable_neural_optimization=False)
     out_clean, _ = HumanizerEngine.humanize_text_with_metrics(toggle_sample, config=cfg_clean)
     assert "(Smith, 2020)" in out_clean
     assert "delve into" not in out_clean
