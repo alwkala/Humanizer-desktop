@@ -23,6 +23,7 @@ from .config import EngineConfig
 from .naturalizer import HumanizerEngine
 from .text_metrics import TextMetricsEngine, TextMetricsModel
 from .docx_processor import EngineProgress, TransformationResult
+from .slm.engine import SLMEngine
 
 # Terminal styling constants
 CLR_RESET = "\033[0m"
@@ -48,12 +49,13 @@ def print_banner(quiet: bool = False):
     print(banner)
 
 
-def format_metrics_card(metrics: TextMetricsModel, elapsed: float) -> str:
+def format_metrics_card(metrics: TextMetricsModel, elapsed: float, backend_name: str = "LanguageAdapter (Rule-Based)") -> str:
     verdict_color = CLR_GREEN if metrics.verdict in ["PASS", "human"] else (CLR_YELLOW if metrics.verdict == "ADJUST" else CLR_RED)
     ai_prob_pct = metrics.ai_detector_score * 100
 
     card = f"""
   {CLR_BOLD}--- TRANSFORMATION METRICS SUMMARY ------------------------{CLR_RESET}
+  {CLR_WHITE}Engine Backend:{CLR_RESET}       {CLR_CYAN}{backend_name}{CLR_RESET}
   {CLR_WHITE}Word Count:{CLR_RESET}           {metrics.word_count:>6} words
   {CLR_WHITE}Sentence Count:{CLR_RESET}       {metrics.sentence_count:>6} sentences
   {CLR_WHITE}Burstiness Score:{CLR_RESET}     {metrics.burstiness_score:>6.2f}  {CLR_GRAY}(target: >= 0.45){CLR_RESET}
@@ -114,6 +116,23 @@ def build_config_from_args(args) -> EngineConfig:
 
 def handle_text_mode(text: str, cfg: EngineConfig, args) -> int:
     t0 = time.time()
+    backend_desc = "LanguageAdapter (Rule-Based)"
+    if cfg.enable_local_slm:
+        slm = SLMEngine.get_instance()
+        if cfg.slm_model_path and not slm.is_available():
+            from .slm import SLMConfig
+            slm.load_model(SLMConfig(model_path=cfg.slm_model_path, model_tier=cfg.slm_model_tier))
+
+        if slm.is_available():
+            backend_desc = f"SLM Neural ({slm.config.model_tier.upper()})"
+            if not args.quiet and not args.json:
+                print(f"  {CLR_GREEN}✓ SLM Backend Active:{CLR_RESET} {slm.config.model_tier.upper()} ({slm.config.model_path})")
+        else:
+            backend_desc = "Rule-Based Fallback (Arabic/English Adapter)"
+            if not args.quiet and not args.json:
+                print(f"  {CLR_YELLOW}⚠ SLM Notice:{CLR_RESET} Neural engine unavailable (model path missing or runtime uninitialized).")
+                print(f"                Operating in enhanced {CLR_CYAN}Rule-Based LanguageAdapter{CLR_RESET} mode.")
+
     if not args.quiet and not args.json:
         print(f"  {CLR_GRAY}Profile:{CLR_RESET} {CLR_CYAN}{args.preset.upper()}{CLR_RESET} | {CLR_GRAY}Input length:{CLR_RESET} {len(text.split())} words")
 
@@ -126,6 +145,7 @@ def handle_text_mode(text: str, cfg: EngineConfig, args) -> int:
     if args.json:
         payload = {
             "success": True,
+            "backend": backend_desc,
             "transformed_text": out_text,
             "metrics": {
                 "word_count": metrics.word_count,
@@ -151,7 +171,7 @@ def handle_text_mode(text: str, cfg: EngineConfig, args) -> int:
         print(out_text)
 
     if not args.quiet:
-        print(format_metrics_card(metrics, elapsed))
+        print(format_metrics_card(metrics, elapsed, backend_name=backend_desc))
 
     return 0
 

@@ -10,7 +10,11 @@ from typing import Optional, List
 from .base_adapter import BaseLanguageAdapter
 from ..config import EngineConfig
 from ..lexicons.slop_lexicon import SLOP_REPLACEMENTS
-from ..lexicons.arabic_synonyms import ARABIC_REPETITIVE_CONNECTORS, PROFILE_VOCABULARY_MAP
+from ..lexicons.arabic_synonyms import (
+    ARABIC_REPETITIVE_CONNECTORS,
+    PROFILE_VOCABULARY_MAP,
+    ARABIC_SYNTACTIC_RESTRUCTURING,
+)
 from ..lexicons.registry import StyleRegistry
 
 
@@ -115,6 +119,20 @@ class ArabicAdapter(BaseLanguageAdapter):
 
         return " ".join(result)
 
+    def restructure_syntax(self, text: str) -> str:
+        """
+        Transforms weak nominal copulas, robotic passive translation-ese,
+        and literal constructs into dynamic, authentic Arabic verbal syntax.
+        """
+        if not text:
+            return text
+
+        result = text
+        for pattern, replacement in ARABIC_SYNTACTIC_RESTRUCTURING:
+            result = re.sub(pattern, replacement, result)
+
+        return result
+
     def naturalize(
         self,
         text: str,
@@ -132,13 +150,16 @@ class ArabicAdapter(BaseLanguageAdapter):
         if config.enable_ai_slop_cleansing:
             transformed = self.clean_slop(transformed, config)
 
-        # 2. Conjunction Rebalancing
+        # 2. Syntactic & Copula Verbalization Restructuring
+        transformed = self.restructure_syntax(transformed)
+
+        # 3. Conjunction Rebalancing
         transformed = self.rebalance_connectors(transformed)
 
-        # 3. Domain Profile Vocabulary Calibration
+        # 4. Domain Profile Vocabulary Calibration
         transformed = self.apply_profile_vocabulary(transformed, profile_id=profile)
 
-        # 4. Burstiness & Cadence Sculpting
+        # 5. Burstiness & Cadence Sculpting
         if config.enable_burstiness_sculpting:
             transformed = self.sculpt_burstiness(transformed, config)
 

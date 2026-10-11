@@ -27,9 +27,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `EngineConfig`: Added `enable_local_slm`, `slm_model_path`, and `slm_model_tier` fields.
   - `HumanizerEngine`: Integrated neural SLM pass before final unmasking and quality verification.
   - `cli.py`: Added `--slm`, `--model-path`, and `--model-tier` command-line flags.
-- **SLM Automated Test Suite (`tests/test_slm.py`)**:
-  - 8 new unit tests covering configuration, tier detection, prompt synthesis, model discovery, token mask preservation, and fallback behavior.
-  - Total test suite expanded to 38 passing unit tests (100% Green).
+  - **CLI Runtime Backend Transparency**: Added explicit warnings when falling back to rule-based execution and labeled engine backend in the transformation metrics card.
+- **Deep Syntactic Restructuring in ArabicAdapter (`engine/adapters/ar_adapter.py`)**:
+  - **Syntactic Verbalization & Copula Dissolution**: Transformed rigid, translated nominal copulas into eloquent Arabic verbal constructs (`الاستراتيجية المثالية هنا هي X` $\to$ `تكمن الاستراتيجية المثلى هنا في X`, `الهدف الرئيسي هو X` $\to$ `يتمثل الهدف الجوهري في X`).
+  - **Prefix-Aware De-Anglicization & Lexical Elevation**: Eradicated machine-translation hallmarks with attached Arabic conjunction prefixes (`و/ف`) (e.g. `وبناء المنطق البرمجي` $\to$ `وترسيخ المنطق البرمجي`, `فائق الكفاءة` $\to$ `عالي الكفاءة`, `باستخدام إطار عمل` $\to$ `بالاستناد إلى إطار عمل`).
+- **Automated Test Suite Expansion (`tests/`)**:
+  - Added unit tests covering SLM lifecycle and `test_arabic_syntactic_restructuring`.
+  - Total test suite expanded to 39 passing unit tests (100% Green).
 
 ## [0.3.0] - 2026-10-11
 

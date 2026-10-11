@@ -82,6 +82,24 @@ def test_arabic_profile_vocabulary():
     assert "عناصر" in academic_out
 
 
+def test_arabic_syntactic_restructuring():
+    adapter = ArabicAdapter()
+    text = (
+        "الاستراتيجية المثالية هنا هي تدريب نماذج لغوية مدمجة (SLMs) متفوقة في اتباع التعليمات وبناء المنطق البرمجي، "
+        "باستخدام إطار عمل فائق الكفاءة في إدارة الذاكرة."
+    )
+    cfg = EngineConfig.business()
+    out = adapter.naturalize(text, config=cfg, profile="business")
+
+    # Copula dissolved into dynamic verb
+    assert "تكمن الاستراتيجية المثلى هنا في تدريب" in out
+    # Translation-ese and slop patterns eliminated
+    assert "فائق الكفاءة" not in out
+    assert "عالي الكفاءة" in out
+    assert "بالاستناد إلى إطار عمل" in out
+    assert "ترسيخ المنطق البرمجي" in out
+
+
 def test_english_adapter():
     adapter = EnglishAdapter()
     cfg = EngineConfig.universal()
