@@ -7,11 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Planned & In Progress
-- **Phase 1: Modular Bilingual Processing & Profile Extensibility (v0.3.0)**:
-  - Language adapter layer (`engine/adapters/`): Abstract `BaseLanguageAdapter`, `EnglishAdapter` (texthumanize + Phantom), and `ArabicAdapter` (semantic lexicon + conjunction rebalancing + morphological restructuring).
-  - Multi-segment policy calibration: Academic (100% citation & statute preservation), Content Creator (conversational flow & rhythm), Marketing (brand & code block retention).
-  - Declarative extensible style system (`engine/lexicons/`): JSON/YAML schemas separating data and rule packs from executable code (safe for Nuitka standalone builds).
+### Planned
 - **Phase 2: Local Neural Inference Integration (v0.4.0)**:
   - Model-independent inference abstraction (`engine/slm/`) supporting local CPU execution via `llama-cpp-python`.
   - Benchmarking candidate quantized models: Qwen-2.5-1.5B-Instruct, Llama-3.2-1B, and Gemma 2-2B GGUF.
@@ -19,6 +15,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Native PySide6 shell with unified controls for segment rules, language routing, model selection, and complete bilingual UI localization.
 - **Phase 4: Commercial Distribution & Packaging (v1.0.0)**:
   - Standalone Nuitka C++ compilation, Inno Setup installer, and Ed25519 node-locked licensing.
+
+## [0.3.0] - 2026-10-11
+
+### Added
+- **Modular Bilingual Language Adapters (`engine/adapters/`)**:
+  - `BaseLanguageAdapter`: Protocol defining the contract for language-specific naturalization (`can_handle`, `naturalize`, `clean_slop`, `sculpt_burstiness`).
+  - `EnglishAdapter`: Specialized naturalizer wrapping `texthumanize` adversarial optimization, English AI slop cleansing, and cadence restructuring.
+  - `ArabicAdapter`: Dedicated Arabic naturalizer featuring morphological paraphrase mapping, transitional conjunction rebalancing (rotating repetitive connectors like `بالإضافة إلى ذلك`), and sentence rhythm sculpting.
+  - `LanguageRouter`: Intelligent language detector and dispatcher routing Arabic, English, and mixed-language paragraphs while guaranteeing 100% token mask preservation for citations, statutes, URLs, and code blocks.
+- **Declarative Style Registry & Bilingual Lexicons (`engine/lexicons/`)**:
+  - `StyleRegistry` & `StyleProfile`: Extensible registry for domain styles allowing dynamic loading of declarative JSON style packs without recompiling core engine binaries.
+  - `SlopLexicon`: Centralized dictionary of bilingual AI clichés and organic human alternatives with Arabic prefix conjunction (`و/ف/ل`) and diacritic lookahead support.
+  - `arabic_synonyms.py`: Segment-tailored vocabulary banks and discourse connectives.
+- **Multi-Segment Presets in `EngineConfig` & `cli.py`**:
+  - Added `--preset business` and `--preset marketing` presets alongside `academic`, `conversational`, and `universal`.
+- **Bilingual Test Suite (`tests/test_adapters.py`)**:
+  - 9 automated unit tests covering language detection, Arabic slop cleaning, conjunction rebalancing, rhythm sculpting, profile vocabulary, mask preservation, and custom JSON style packs.
+  - Total automated test suite expanded to 30 passing unit tests (100% Green).
 
 ## [0.2.2] - 2026-10-11
 

@@ -42,7 +42,7 @@ def print_banner(quiet: bool = False):
   +===========================================================+
   |            HUMANIZER DESKTOP -- STANDALONE CLI            |
   |         Offline-First Neural Text Naturalization          |
-  |                     Version 0.2.2                         |
+  |                     Version 0.3.0                         |
   +===========================================================+{CLR_RESET}
 """
     print(banner)
@@ -79,6 +79,10 @@ def build_config_from_args(args) -> EngineConfig:
     preset_name = (args.preset or "universal").lower()
     if preset_name == "academic":
         cfg = EngineConfig.academic()
+    elif preset_name == "business":
+        cfg = EngineConfig.business()
+    elif preset_name == "marketing":
+        cfg = EngineConfig.marketing()
     elif preset_name == "conversational":
         cfg = EngineConfig.conversational()
     elif preset_name == "student":
@@ -264,7 +268,7 @@ def main(argv=None) -> int:
     parser.add_argument("file", nargs="?", default=None, help="Input document path (.docx, .txt, .md)")
     parser.add_argument("-t", "--text", default=None, help="Direct text string to naturalize")
     parser.add_argument("-o", "--output", default=None, help="Output destination file path")
-    parser.add_argument("-p", "--preset", default="universal", choices=["universal", "academic", "conversational", "student", "metrics_only"], help="Processing profile preset (default: universal)")
+    parser.add_argument("-p", "--preset", default="universal", choices=["universal", "academic", "business", "marketing", "conversational", "student", "metrics_only"], help="Processing profile preset (default: universal)")
     parser.add_argument("-a", "--analyze", default=None, help="Inspect text metrics only without transforming")
     parser.add_argument("--stdin", action="store_true", help="Read input text directly from standard input")
     parser.add_argument("--tier", default="AVERAGE", choices=["WEAK", "AVERAGE", "EXCELLENT"], help="Student simulation tier (if preset=student)")

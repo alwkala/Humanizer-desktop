@@ -12,6 +12,7 @@ from .citation_masker import CitationMasker
 from .text_metrics import TextMetricsEngine, TextMetricsModel
 from .quality_gate import QualityGate
 from .docx_processor import DocxProcessor, EngineProgress, TransformationResult
+from .adapters.router import LanguageRouter
 
 try:
     import texthumanize
@@ -75,6 +76,10 @@ class HumanizerEngine:
                 cfg = EngineConfig.conversational()
             elif profile_lower == "academic":
                 cfg = EngineConfig.academic()
+            elif profile_lower == "business":
+                cfg = EngineConfig.business()
+            elif profile_lower == "marketing":
+                cfg = EngineConfig.marketing()
             elif profile_lower.startswith("student"):
                 cfg = EngineConfig.student_simulation()
             else:
@@ -90,41 +95,27 @@ class HumanizerEngine:
             metrics = TextMetricsEngine.analyze(text)
             return text, metrics
 
-        # 1. Masking Layer
+        # 1. Masking Layer (Protects citations, statutes, URLs, code, and dialogue tags)
         masked_text, mask_map = CitationMasker.mask(text, config=cfg)
         transformed = masked_text
 
-        # 2. AI Slop Cleansing Layer
-        if cfg.enable_ai_slop_cleansing:
-            transformed = TextMetricsEngine.clean_slop(transformed)
+        # 2. Modular Bilingual Adaptive Transformation Layer (Arabic, English, Mixed)
+        profile_to_use = getattr(cfg, "profile", profile) or profile
+        transformed = LanguageRouter.route_and_transform(
+            text=transformed,
+            config=cfg,
+            profile=profile_to_use,
+            target_score=target_score
+        )
 
-        # 3. Burstiness Sculpting Layer
-        if cfg.enable_burstiness_sculpting:
-            transformed = cls._sculpt_burstiness(transformed)
-
-        # 4. Neural Adversarial Optimization Layer
-        if cfg.enable_neural_optimization and HAS_TEXTHUMANIZE:
-            try:
-                h_res = texthumanize.humanize(
-                    transformed,
-                    auto_evade=True,
-                    phantom=True,
-                    target_ai_score=target_score,
-                    intensity=75
-                )
-                if hasattr(h_res, "text") and h_res.text:
-                    transformed = h_res.text
-            except Exception:
-                pass
-
-        # 5. Optional Human Flaw Injection (Off by default)
+        # 3. Optional Human Flaw Injection (Off by default)
         if cfg.inject_human_flaws and cfg.flaw_intensity > 0.0:
             transformed = cls._inject_human_flaws(transformed, intensity=cfg.flaw_intensity)
 
-        # 6. Unmasking Layer
+        # 4. Unmasking Layer (Guaranteed 100% preservation of all protected entities)
         final_text = CitationMasker.unmask(transformed, mask_map)
 
-        # 7. Metrics & QualityGate Calibration
+        # 5. Metrics & QualityGate Calibration
         metrics = TextMetricsEngine.analyze(final_text)
         metrics = QualityGate.evaluate(metrics, config=cfg)
 
@@ -151,6 +142,10 @@ class HumanizerEngine:
                 cfg = EngineConfig.conversational()
             elif profile_lower == "academic":
                 cfg = EngineConfig.academic()
+            elif profile_lower == "business":
+                cfg = EngineConfig.business()
+            elif profile_lower == "marketing":
+                cfg = EngineConfig.marketing()
             elif profile_lower.startswith("student"):
                 cfg = EngineConfig.student_simulation()
             else:

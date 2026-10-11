@@ -41,6 +41,9 @@ class EngineConfig:
     quality_gate_mode: str = "UNIVERSAL"     # "UNIVERSAL", "STUDENT_SIMULATION", "METRICS_ONLY", "DISABLED"
     target_word_range: Optional[Tuple[int, int]] = None  # None for unconstrained length
 
+    # 6. Profile & Segment Tag
+    profile: str = "universal"               # "universal", "academic", "business", "marketing", "conversational", "student_simulation"
+
     # -------------------------------------------------------------------------
     # Factory Presets for Instant UI and CLI Switching
     # -------------------------------------------------------------------------
@@ -48,6 +51,7 @@ class EngineConfig:
     def universal(cls) -> "EngineConfig":
         """Default pure universal preset for any text: chat, article, email, memo."""
         return cls(
+            profile="universal",
             quality_gate_mode="UNIVERSAL",
             inject_human_flaws=False,
             min_paragraph_words=1
@@ -57,6 +61,7 @@ class EngineConfig:
     def conversational(cls) -> "EngineConfig":
         """Optimized for chat logs, interviews, dialogues, and emails."""
         return cls(
+            profile="conversational",
             quality_gate_mode="UNIVERSAL",
             enable_dialogue_protection=True,
             enable_citation_masking=False,
@@ -68,11 +73,36 @@ class EngineConfig:
     def academic(cls) -> "EngineConfig":
         """Optimized for research papers, thesis chapters, literature reviews."""
         return cls(
+            profile="academic",
             quality_gate_mode="UNIVERSAL",
             enable_citation_masking=True,
             enable_legal_masking=True,
             enable_ai_slop_cleansing=True,
             enable_burstiness_sculpting=True
+        )
+
+    @classmethod
+    def business(cls) -> "EngineConfig":
+        """Optimized for executive communications, proposals, reports."""
+        return cls(
+            profile="business",
+            quality_gate_mode="UNIVERSAL",
+            enable_citation_masking=True,
+            enable_ai_slop_cleansing=True,
+            enable_burstiness_sculpting=True,
+            target_burstiness=0.52
+        )
+
+    @classmethod
+    def marketing(cls) -> "EngineConfig":
+        """Optimized for persuasive copy, brand content, and social media."""
+        return cls(
+            profile="marketing",
+            quality_gate_mode="UNIVERSAL",
+            enable_citation_masking=False,
+            enable_ai_slop_cleansing=True,
+            enable_burstiness_sculpting=True,
+            target_burstiness=0.58
         )
 
     @classmethod
@@ -83,6 +113,7 @@ class EngineConfig:
         tier_upper = tier.upper()
         intensity = 0.5 if tier_upper == "AVERAGE" else (0.8 if tier_upper == "WEAK" else 0.1)
         return cls(
+            profile="student_simulation",
             quality_gate_mode="STUDENT_SIMULATION",
             inject_human_flaws=True,
             flaw_intensity=intensity,
@@ -94,5 +125,7 @@ class EngineConfig:
     def metrics_only(cls) -> "EngineConfig":
         """Runs transformation and outputs metrics without pass/fail blocking."""
         return cls(
+            profile="metrics_only",
             quality_gate_mode="METRICS_ONLY"
         )
+

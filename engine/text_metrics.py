@@ -9,65 +9,7 @@ import math
 from typing import List, Dict, Any, Optional
 from dataclasses import dataclass, field
 
-# Strict AI Hallmark tokens (English & Multilingual)
-AI_HALLMARK_PATTERNS = [
-    r"\bdelve\b",
-    r"\bdelving\b",
-    r"\btapestry\b",
-    r"\bbeacon\b",
-    r"\bcrucible\b",
-    r"\btestament\s+to\b",
-    r"\bpivotal\s+role\b",
-    r"\bmultifaceted\b",
-    r"\bcornerstone\b",
-    r"\bit\s+is\s+worth\s+noting\b",
-    r"\bit\s+is\s+imperative\b",
-    r"\bin\s+today's\s+fast-paced\s+world\b",
-    r"\b(?:competitive\s+)?landscape\b",
-    r"\bfostering\s+an\s+environment\b",
-    # Arabic AI Hallmarks
-    r"\bفي\s+عالم\s+اليوم\s+المتسارع\b",
-    r"\bتلعب\s+دوراً\s+محورياً\b|\bيلعب\s+دوراً\s+محورياً\b",
-    r"\bتسليط\s+الضوء\s+على\b",
-    r"\bنسيج\s+معقد\b",
-    r"\bحجر\s+الزاوية\b",
-    r"\bمن\s+الجدير\s+بالذكر\s+أن\b",
-    r"\bمن\s+الأهمية\s+بمكان\b",
-    r"\bالغوص\s+في\b",
-]
-
-# AI Hallmark Replacements Dictionary
-SLOP_REPLACEMENTS = [
-    (r"\bdelve\s+into\b", "examine"),
-    (r"\bdelves\s+into\b", "examines"),
-    (r"\bdelving\s+into\b", "examining"),
-    (r"\bdelve\b", "explore"),
-    (r"\btapestry\s+of\b", "range of"),
-    (r"\btapestry\b", "pattern"),
-    (r"\bbeacon\s+of\b", "model for"),
-    (r"\bcrucible\s+of\b", "test of"),
-    (r"\btestament\s+to\b", "proof of"),
-    (r"\bpivotal\s+role\b", "key role"),
-    (r"\bmultifaceted\b", "complex"),
-    (r"\bcornerstone\b", "foundation"),
-    (r"\bit\s+is\s+worth\s+noting\s+that\b", "notably,"),
-    (r"\bit\s+is\s+worth\s+noting\b", "notably"),
-    (r"\bit\s+is\s+imperative\s+that\b", "it is necessary that"),
-    (r"\bit\s+is\s+imperative\b", "it is vital"),
-    (r"\bin\s+today's\s+fast-paced\s+world\b", "in current practice"),
-    (r"\bcompetitive\s+landscape\b", "market conditions"),
-    (r"\bfostering\s+an\s+environment\b", "building a culture"),
-    # Arabic AI Slop Replacements
-    (r"\bفي\s+عالم\s+اليوم\s+المتسارع\b", "في الممارسة الحالية"),
-    (r"\bتلعب\s+دوراً\s+محورياً\b", "تعتبر ركيزة أساسية"),
-    (r"\bيلعب\s+دوراً\s+محورياً\b", "يمثل عاملاً أساسياً"),
-    (r"\bتسليط\s+الضوء\s+على\b", "دراسة"),
-    (r"\bنسيج\s+معقد\b", "بنية مركبة"),
-    (r"\bحجر\s+الزاوية\b", "الأساس"),
-    (r"\bمن\s+الجدير\s+بالذكر\s+أن\b", "جدير بالذكر أن"),
-    (r"\bمن\s+الأهمية\s+بمكان\b", "من الضروري"),
-    (r"\bالغوص\s+في\b", "بحث"),
-]
+from .lexicons.slop_lexicon import AI_HALLMARK_PATTERNS, SLOP_REPLACEMENTS
 
 # ESL grammatical error indicators
 GRAMMAR_ERROR_SIGNATURES = [

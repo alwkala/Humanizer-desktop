@@ -9,6 +9,8 @@ from .text_metrics import TextMetricsEngine, TextMetricsModel
 from .quality_gate import QualityGate
 from .docx_processor import DocxProcessor, EngineProgress, TransformationResult
 from .naturalizer import HumanizerEngine
+from .adapters import BaseLanguageAdapter, ArabicAdapter, EnglishAdapter, LanguageRouter
+from .lexicons import StyleRegistry, StyleProfile
 
 __all__ = [
     "EngineConfig",
@@ -20,5 +22,11 @@ __all__ = [
     "DocxProcessor",
     "EngineProgress",
     "TransformationResult",
-    "HumanizerEngine"
+    "HumanizerEngine",
+    "BaseLanguageAdapter",
+    "ArabicAdapter",
+    "EnglishAdapter",
+    "LanguageRouter",
+    "StyleRegistry",
+    "StyleProfile"
 ]
