@@ -6,9 +6,13 @@ This roadmap tracks the development milestones of the standalone **Humanizer Des
 
 ## Strategic Evolution & Architectural Tiers
 
-1. **Tier 1 (Current - v0.2.x -> v0.3.x)**: Pure Python Rule & Lexicon Bilingual Engine (English `texthumanize` + Arabic Paraphrase Adapter + Granular Toggles + Multi-Segment Presets).
-2. **Tier 2 (Phase 2.5/Phase 3 - v0.4.x)**: Edge SLM Local Offline Neural Engine (Quantized Qwen-2.5-1.5B / Llama-3.2-1B / Gemma 2-2B GGUF running via `llama-cpp-python` on local CPU).
-3. **Tier 3 (Packaging & Commercial Release - v1.0.0)**: Nuitka C++ Compilation, Inno Setup Installer, Offline Ed25519 Licensing, and Silent Background Updater.
+1. **Tier 1 (Completed & Baseline - v0.2.2)**: Pure Python Rule & Lexicon Bilingual Engine Foundation with Granular Toggles, Universal CLI, and Unicode Integration.
+2. **Tier 2 (Phase 1 & Phase 2 - Engine Core First)**:
+   - **Phase 1 (v0.3.0)**: Modular Bilingual Processing (Language Adapters for AR & EN, Segment Profiles, Declarative JSON/YAML Extensibility, Invariant Protection).
+   - **Phase 2 (v0.4.0)**: Local Neural Inference Integration (Benchmarking and ingesting quantized Edge SLMs: Qwen-2.5-1.5B / Llama-3.2-1B / Gemma 2-2B GGUF via `llama-cpp-python` on local CPU).
+3. **Tier 3 (Phase 3 & Phase 4 - Full Productization)**:
+   - **Phase 3 (v0.5.0)**: Native PySide6 Desktop Shell & Full Bilingual UI (Unified control exposing all engine layers, model switches, and profile controls with bilingual localization).
+   - **Phase 4 (v1.0.0)**: Licensing, Silent Background Updater, Nuitka C++ Compilation, and Inno Setup Packaging.
 
 ---
 
@@ -18,7 +22,7 @@ This roadmap tracks the development milestones of the standalone **Humanizer Des
 - [x] **Status: Completed** (2026-10-11)
 - **Deliverables**:
   - [x] Dedicated workspace established at `c:\wamp64\www\Agent_inside\Humanizer`.
-  - [x] Cleaned and purged all discarded legacy architecture options.
+  - [x] Cleaned and purged all legacy/discarded architecture options.
   - [x] Authoritative architecture documents established:
     - [architecture/00_shared_contracts.md](architecture/00_shared_contracts.md) (Licensing, Auto-Update, and Windows Integration).
     - [architecture/01_desktop_framework.md](architecture/01_desktop_framework.md) (PySide6 Framework, Non-blocking threading, Nuitka & Inno specs).
@@ -27,7 +31,7 @@ This roadmap tracks the development milestones of the standalone **Humanizer Des
 
 ---
 
-### Phase 1: Pure Engine Extraction, CLI Interface & Multilingual Foundation (v0.2.2)
+### Phase 0.5: Pure Engine Baseline & Universal CLI Interface (v0.2.2)
 - [x] **Status: Completed** (2026-10-11)
 - **Deliverables**:
   - [x] Decoupled and established `engine/` package with zero Qt/PySide6 dependencies:
@@ -43,52 +47,55 @@ This roadmap tracks the development milestones of the standalone **Humanizer Des
 
 ---
 
-### Phase 2: Bilingual Adapter Engine & Multi-Segment Profile Extensibility (v0.3.0)
+### Phase 1: Modular Bilingual Processing & Profile Extensibility (v0.3.0)
 - [ ] **Status: In Progress**
 - **Deliverables**:
   - [ ] Implement `engine/adapters/` architecture:
     - `base_adapter.py`: Abstract contract for language-specific naturalization.
     - `en_adapter.py`: Dedicated English naturalizer wrapping `texthumanize` and adversarial optimization.
     - `ar_adapter.py`: Dedicated Arabic naturalizer with morphological paraphrase lexicon, transitional conjunction rebalancing, and sentence cadence restructuring.
-  - [ ] Implement extensible style system (`engine/lexicons/`):
-    - Declarative style registry allowing dynamic addition and updating of domain styles (JSON/YAML style packs).
+    - Support for mixed-language (Arabic/English) text without corrupting technical terminology or embedded code.
+  - [ ] Implement declarative, versioned profile and style system (`engine/lexicons/`):
+    - Declarative JSON/YAML schemas separating data and rule packs from executable code (safe for Nuitka standalone builds).
     - Segment-tailored rule sets:
-      - **Academic Profile**: 100% citation/statute protection, rigorous formal syntax, high lexical diversity, zero colloquialisms.
+      - **Academic Profile**: 100% citation & statute protection, formal syntactic cadence, high lexical diversity, zero colloquialisms.
       - **Content Creator Profile**: Dynamic rhythm, conversational storytelling flow, SEO keyword retention, zero AI slop.
       - **Marketing & Business Profile**: Brand terminology retention, direct value proposition clarity, URL/code preservation.
-  - [ ] Unit and audit tests for bilingual parity and segment rule verification.
+  - [ ] Comprehensive unit and regression test suite covering Arabic, English, and mixed-language benchmarks.
 
 ---
 
-### Phase 3: PySide6 Desktop Shell & Non-Blocking Multi-Segment UI (v0.4.0)
+### Phase 2: Local Neural Inference Integration (v0.4.0)
 - [ ] **Status: Planned**
 - **Deliverables**:
-  - Modern desktop shell with native Windows window framing and Dark QSS styling.
-  - Multi-Segment Selector (Academic / Creator / Marketing / Business).
-  - Bilingual Mode Toggle (English / العربية / Auto-Detect).
-  - Interactive file DropZone supporting `.docx`, `.txt`, and `.md` files.
-  - Style Pack Manager allowing users to inspect, activate, or update custom styles.
-  - Multi-threaded processing via `HumanizerWorker(QThread)` with paragraph-level progress tracking and immediate cancellation.
-  - Dual comparison view (Before vs After) and circular metrics gauges for Burstiness and AI Detection scores.
-  - Responsiveness tests via `pytest-qt`.
+  - [ ] Implement model-independent inference abstraction (`engine/slm/`) supporting local CPU execution via `llama-cpp-python`.
+  - [ ] Rigorous benchmark evaluation on Arabic & English test datasets across candidate quantized models:
+    - **Qwen-2.5-1.5B-Instruct (GGUF Q4_K_M)** (primary candidate for Arabic/English parity).
+    - **Llama-3.2-1B-Instruct** (ultra-lightweight candidate).
+    - **Gemma 2-2B** (academic/knowledge synthesis candidate).
+  - [ ] Benchmark measurements: semantic fidelity, naturalness, latency, peak RAM footprint, and license compliance.
+  - [ ] Dual-engine processing strategy: Fast Rule/Lexicon Mode vs Deep Neural SLM Mode.
 
 ---
 
-### Phase 4: Local Edge SLM Integration Tier (v0.5.0)
+### Phase 3: Desktop Productization & Fully Bilingual PySide6 UI (v0.5.0)
 - [ ] **Status: Planned**
 - **Deliverables**:
-  - Implement `engine/slm/` supporting quantized offline inference on CPU via `llama-cpp-python`.
-  - Ingest quantized GGUF models: Qwen-2.5-1.5B-Instruct (bilingual benchmark champion) or Llama-3.2-1B / Gemma 2-2B.
-  - Segment-specific system prompts executing deep semantic contextual paraphrasing 100% offline.
-  - Dual-mode switch: "Fast Rule Engine" (instant) vs "Deep Neural SLM" (deep semantic rewriting).
+  - [ ] Native Windows 10/11 desktop shell with Modern Dark QSS styling.
+  - [ ] Complete native bilingual interface (Arabic & English UI localization with instant LTR/RTL switching).
+  - [ ] Comprehensive UI controls exposing all engine layers: Segment Selector (Academic, Creator, Marketing), Language Strategy Selector, and Processing Mode (Fast Rule vs Deep SLM).
+  - [ ] Interactive file DropZone supporting `.docx`, `.txt`, and `.md` files.
+  - [ ] Multi-threaded processing via `HumanizerWorker(QThread)` with responsive progress signals and cancellation.
+  - [ ] Dual comparison view (Before vs After) and circular metrics gauges for Burstiness and AI Detection scores.
+  - [ ] Responsiveness and UI tests via `pytest-qt`.
 
 ---
 
-### Phase 5: Licensing System, Silent Updater & Standalone Packaging (v1.0.0)
+### Phase 4: Licensing, Silent Updates & Nuitka Standalone Distribution (v1.0.0)
 - [ ] **Status: Planned**
 - **Deliverables**:
-  - Implement `platform/licensing.py`: Hardware fingerprint generation (2-of-3 match), Ed25519 JWS verification, and 30-day offline grace period.
-  - Implement `platform/updater.py`: Background version check, signed manifest verification, and silent installer invocation.
-  - Automated build script `build/build_nuitka.py` generating optimized `--standalone` C++ binaries.
-  - Inno Setup installer script `build/installer.iss` producing `Humanizer_Setup_v1.0.0.exe`.
-  - Complete smoke test: Install -> Activate -> Offline Run -> Silent Update -> Uninstall on clean Windows sandbox.
+  - [ ] Implement `platform/licensing.py`: Hardware fingerprint generation (2-of-3 match), Ed25519 JWS verification, and 30-day offline grace period.
+  - [ ] Implement `platform/updater.py`: Background version check, signed manifest verification, and silent installer invocation.
+  - [ ] Automated build script `build/build_nuitka.py` generating optimized `--standalone` C++ binaries.
+  - [ ] Inno Setup installer script `build/installer.iss` producing `Humanizer_Setup_v1.0.0.exe`.
+  - [ ] End-to-end smoke test on a clean Windows Sandbox: Install -> Activate -> Offline Run -> Silent Update -> Uninstall.

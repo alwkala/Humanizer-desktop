@@ -8,11 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Planned & In Progress
-- **Specialized Multi-Segment & Bilingual Architecture (Phase 2 - v0.3.0)**:
+- **Phase 1: Modular Bilingual Processing & Profile Extensibility (v0.3.0)**:
   - Language adapter layer (`engine/adapters/`): Abstract `BaseLanguageAdapter`, `EnglishAdapter` (texthumanize + Phantom), and `ArabicAdapter` (semantic lexicon + conjunction rebalancing + morphological restructuring).
   - Multi-segment policy calibration: Academic (100% citation & statute preservation), Content Creator (conversational flow & rhythm), Marketing (brand & code block retention).
-  - Extensible style system (`engine/lexicons/`): Declarative schema allowing live registration and updates of custom domain style packs without core code modifications.
-  - Future local Edge SLM integration tier (`engine/slm/`): Offline quantized inference using Qwen-2.5-1.5B / Llama-3.2-1B / Gemma 2-2B GGUF.
+  - Declarative extensible style system (`engine/lexicons/`): JSON/YAML schemas separating data and rule packs from executable code (safe for Nuitka standalone builds).
+- **Phase 2: Local Neural Inference Integration (v0.4.0)**:
+  - Model-independent inference abstraction (`engine/slm/`) supporting local CPU execution via `llama-cpp-python`.
+  - Benchmarking candidate quantized models: Qwen-2.5-1.5B-Instruct, Llama-3.2-1B, and Gemma 2-2B GGUF.
+- **Phase 3: Desktop Productization & Fully Bilingual PySide6 UI (v0.5.0)**:
+  - Native PySide6 shell with unified controls for segment rules, language routing, model selection, and complete bilingual UI localization.
+- **Phase 4: Commercial Distribution & Packaging (v1.0.0)**:
+  - Standalone Nuitka C++ compilation, Inno Setup installer, and Ed25519 node-locked licensing.
 
 ## [0.2.2] - 2026-10-11
 
