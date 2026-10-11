@@ -127,28 +127,27 @@ class CitationMasker:
 
     @staticmethod
     def tokens_intact(text: str, mask_map: Dict[str, str]) -> bool:
-        """Verifies that all protected entity tokens exist exactly once in the transformed text."""
+        """
+        Verifies that all protected entity tokens exist in the transformed text.
+        Tokens nested inside another mask's value are excluded from the direct count.
+        """
         if not mask_map:
             return True
-        return all(text.count(token) == 1 for token in mask_map)
+        nested = {t for v in mask_map.values() for t in mask_map if t in v}
+        return all(text.count(token) == 1 for token in mask_map if token not in nested)
 
     @classmethod
     def unmask(cls, text: str, mask_map: Dict[str, str]) -> str:
+        """
+        Unmasks tokens in reverse insertion order (most recent / outer first),
+        ensuring cleanly expanded nested quotes and citations.
+        """
         if not text or not mask_map:
             return text
 
         unmasked = text
-        # Iterative expansion (up to 3 passes) guarantees clean resolution of nested quotes
-        iteration = 0
-        while "__" in unmasked and iteration < 3:
-            changed = False
-            for token, original in mask_map.items():
-                if token in unmasked:
-                    unmasked = unmasked.replace(token, original)
-                    changed = True
-            iteration += 1
-            if not changed:
-                break
+        for token in reversed(list(mask_map.keys())):
+            unmasked = unmasked.replace(token, mask_map[token])
         return unmasked
 
 

@@ -100,7 +100,18 @@ This roadmap tracks the development milestones of the standalone **Humanizer Des
   - [x] **Heading/Dialogue Disambiguation**: Protected document headings (`الهدف:`, `النتيجة:`, `أولاً:`) from false speaker tag masking.
   - [x] Automated unit test suite expanded to 54 tests (100% Green).
 
-### Phase 2.3: Empirical Measurement & Rule Calibration (v0.4.3)
+### Phase 2.3: Syntactic Hardening & Audit Defect Remediation (v0.4.3)
+- [x] **Status: Completed** (2026-10-11)
+- **Deliverables**:
+  - [x] **Nested Mask Token Integrity**: Reverse-order unmasking and nested token count exclusion in `CitationMasker`.
+  - [x] **Grammar-Aware Connector Selection**: Dynamic context filtering preventing nominal connectives (`كما أن`, `والواقع أن`) before verbs.
+  - [x] **Unified Morphological Verbalization**: Dynamic morphological mapping table (`_VERB_MAP`) with 100% prefix conjunction (`و` / `ف`) preservation.
+  - [x] **Nominal Copula Sentence-Head Anchoring**: Copula restructuring strictly anchored to sentence heads `(?m)(?:^|(?<=[.!?؟]\s))`.
+  - [x] **Elliptical Subject Protection**: Covert subject clause detection (`_ELLIPTIC_PATTERN`) protecting dependent clauses from orphan burstiness splits.
+  - [x] **Zero Tatweel Leakage**: Complete purge of tatweel characters (`ـ`) from all lexicon replacement banks.
+  - [x] Automated test suite expanded to 58 unit tests (100% Green).
+
+### Phase 2.4: Empirical Measurement & Rule Calibration (v0.4.4)
 - [ ] **Status: Planned**
 - **Deliverables**:
   - [ ] **Golden Evaluation Dataset**: Curate 50–100 benchmark texts across 3 registers (Academic, Business, Marketing) with paired reference human naturalizations.

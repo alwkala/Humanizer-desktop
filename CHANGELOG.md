@@ -13,6 +13,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Phase 4: Commercial Distribution & Packaging (v1.0.0)**:
   - Standalone Nuitka C++ compilation, Inno Setup dual installers (`Humanizer-Setup-Standard.exe` & `Humanizer-Setup-Pro.exe`), and Ed25519 node-locked licensing.
 
+## [0.4.3] - 2026-10-11
+
+### Fixed
+- **Nested Mask Token Integrity (`engine/citation_masker.py`)**:
+  - Implemented reverse-order token expansion (`reversed(list(mask_map.keys()))`) ensuring quotes containing citations expand from outer containers to inner masks without token leakage.
+  - Corrected `tokens_intact` to filter out nested mask tokens (`nested = {t for v in mask_map.values() for t in mask_map if t in v}`), resolving false-positive verification errors.
+- **Grammar-Aware Connector Selection (`engine/adapters/ar_adapter.py`)**:
+  - Filtered out connectors requiring nominal complements (`كما أن`, `والواقع أن`, `كما يتضح أن`) when the following word is an inflected verb, preventing ungrammatical verb constructions like `كما أن ترفع`.
+- **Morphological Verbalization Engine (`engine/lexicons/arabic_synonyms.py`)**:
+  - Unified 22 repetitive verbal restructuring rules into a single dynamic mapping table (`_VERB_MAP`, `_VERB_RULE_REGEX`, `_verb_replacer`) correctly preserving coordinating conjunction prefixes (`و` and `ف`).
+- **Nominal Copula Anchoring (`engine/lexicons/arabic_synonyms.py`)**:
+  - Anchored copula patterns (`الاستراتيجية المثالية هي`, `الهدف الأساسي هو`) strictly to sentence heads or post-terminal punctuation `(?m)(?:^|(?<=[.!?؟]\s))`, preventing corruption of embedded clauses or predicates preceded by `كان`.
+- **Elliptical Subject Protection & Cadence Burstiness (`engine/adapters/ar_adapter.py`)**:
+  - Introduced `_ELLIPTIC_PATTERN` detecting verbs with covert subjects followed by prepositions/particles (`إلى`, `على`, `في`, `من`, `عن`, etc.), preventing sentence splitting that creates orphaned subjectless fragments.
+  - Gated burstiness splitting on coefficient of variation ($CV = \sigma/\mu \ge target\_burstiness$).
+- **Tatweel Leak & Lexicon Cleanup (`engine/lexicons/arabic_synonyms.py`)**:
+  - Purged all Arabic tatweel (`ـ`) characters from replacement strings.
+  - Removed redundant no-op rule (`خطة العمل`) and refined marketing templates.
+- **Dead Code Purge (`engine/naturalizer.py`)**:
+  - Removed unused stub `_sculpt_burstiness`.
+
+### Added
+- **Comprehensive Audit Regression Tests (`tests/test_adapters.py`)**:
+  - `test_nested_quote_mask_token_integrity`: Nested quotes and citations unmask cleanly without leakage.
+  - `test_genuine_faa_not_stripped`: Verifies root Faa retention in `فضلاً` and `في المقابل`.
+  - `test_waw_and_faa_preserved_in_verbal_restructuring`: Conjunction preservation across verbalizations.
+  - `test_huna_preserved_and_not_hallucinated`: Verifies strict preservation of "هنا" without hallucination.
+  - `test_dialogue_speaker_does_not_mask_headings`: Protects section headings and numbered lists from false speaker tagging.
+  - `test_cross_paragraph_discourse_tracker`: Verifies cross-paragraph connector rotation.
+  - `test_no_ungrammatical_connector_verb`: Prevents nominal connectives before verbs.
+  - `test_copula_only_at_sentence_start`: Verifies copula anchoring.
+  - `test_no_elliptical_orphan`: Verifies elliptical clauses are not severed into fragments.
+  - `test_lexicon_lint`: Automated linting asserting zero tatweel leaks across all replacement banks.
+  - Expanded test suite to 58 unit tests (100% green).
+
 ## [0.4.2] - 2026-10-11
 
 ### Added

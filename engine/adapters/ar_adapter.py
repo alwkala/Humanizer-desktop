@@ -15,6 +15,8 @@ from ..lexicons.arabic_synonyms import (
     ARABIC_REPETITIVE_CONNECTORS,
     PROFILE_VOCABULARY_MAP,
     ARABIC_SYNTACTIC_RESTRUCTURING,
+    _VERB_RULE_REGEX,
+    _verb_replacer,
 )
 from ..lexicons.registry import StyleRegistry
 
@@ -24,6 +26,9 @@ _COND_PATTERN = re.compile(
 )
 _APOD_PATTERN = re.compile(
     r"^[وف]?(?:فإن|فقد|فهو|فهي|فلن|فلا|فليس|فمن)(?=\s|$)"
+)
+_ELLIPTIC_PATTERN = re.compile(
+    r"^[وف]?(?:[يتنأ][\u0621-\u064A]{2,}|[\u0621-\u064A]{3,})\s+(?:إلى|على|في|من|عن|مع|لدى|نحو|حتى|بأن|بما|أن|أنه|أنها|قد|ثم|كي|لكي|به|بها|بهم|بذلك|بهذا|له|لها|لهم|لذلك|لهذا)\b"
 )
 
 
@@ -97,7 +102,20 @@ class ArabicAdapter(BaseLanguageAdapter):
 
                 start, end = m.start() + offset, m.end() + offset
                 prefix = m.group(1) if m.re.groups >= 1 and m.group(1) else ""
-                chosen = alternatives[alt_idx % len(alternatives)]
+
+                # Grammar awareness: filter out alternatives that require a following noun if next word is a verb
+                after_slice = result[end:].lstrip(" ،,")
+                next_word = after_slice.split(" ", 1)[0] if after_slice else ""
+                is_noun = next_word.startswith("ال") or next_word.startswith("هذ")
+
+                candidates = [
+                    alt for alt in alternatives
+                    if is_noun or alt not in ["كما أن", "والواقع أن", "كما يتضح أن"]
+                ]
+                if not candidates:
+                    candidates = ["كذلك", "فضلاً عن ذلك", "إلى جانب ذلك"]
+
+                chosen = candidates[alt_idx % len(candidates)]
                 alt_idx += 1
 
                 # Cleanly attach clitic prefix without producing double conjunctions (e.g. avoid فوالواقع)
@@ -148,8 +166,10 @@ class ArabicAdapter(BaseLanguageAdapter):
     def sculpt_burstiness(self, text: str, config: EngineConfig) -> str:
         """
         Modulates Arabic sentence rhythm and length distribution.
-        Breaks excessively long clauses connected by commas or conjunctions
-        while strictly protecting conditional and causal clauses with explicit word boundaries.
+        Breaks excessively long clauses connected by commas while strictly protecting:
+          - Conditional and causal clauses (_COND_PATTERN / _APOD_PATTERN)
+          - Elliptical subject clauses where the second clause has a covert subject (_ELLIPTIC_PATTERN)
+        Avoids redundant splitting if sentence length variance (CV) already meets target_burstiness.
         """
         if not text or not config.enable_burstiness_sculpting:
             return text
@@ -157,6 +177,15 @@ class ArabicAdapter(BaseLanguageAdapter):
         sentences = re.split(r"(?<=[.!?؟])\s+", text)
         if len(sentences) < 2 and len(text.split()) < 18:
             return text
+
+        # Check existing burstiness variance (CV = standard_dev / mean)
+        sentence_lens = [len(x.split()) for x in sentences if x.strip()]
+        if len(sentence_lens) >= 2:
+            from statistics import mean, pstdev
+            cv = pstdev(sentence_lens) / max(1e-6, mean(sentence_lens))
+            target_b = getattr(config, "target_burstiness", 0.40)
+            if cv >= target_b:
+                return text  # Natural sentence length variance already sufficient
 
         result: List[str] = []
         for s in sentences:
@@ -167,14 +196,17 @@ class ArabicAdapter(BaseLanguageAdapter):
                 first_part = parts[0].strip()
                 second_part = parts[1].strip()
 
-                # Robust boundary guard against breaking conditional/causal compound clauses
+                # Guard 1: Conditional/Apodosis clauses
                 is_conditional = (
                     bool(_COND_PATTERN.search(first_part)) or
                     bool(_APOD_PATTERN.search(second_part))
                 )
 
+                # Guard 2: Elliptical subject (verb starting clause whose subject was in first clause)
+                is_elliptic = bool(_ELLIPTIC_PATTERN.match(second_part))
+
                 # Add a full stop to first clause only if it forms an independent coherent thought
-                if not is_conditional and len(first_part.split()) >= 7 and len(second_part.split()) >= 7:
+                if not is_conditional and not is_elliptic and len(first_part.split()) >= 7 and len(second_part.split()) >= 7:
                     result.append(first_part + ".")
                     result.append(second_part)
                 else:
@@ -196,7 +228,10 @@ class ArabicAdapter(BaseLanguageAdapter):
         if not text:
             return text
 
-        result = text
+        # 1. Apply unified morphological verbalization table
+        result = _VERB_RULE_REGEX.sub(_verb_replacer, text)
+
+        # 2. Apply syntactic copula and clitic rules
         for pattern, replacement in ARABIC_SYNTACTIC_RESTRUCTURING:
             result = re.sub(pattern, replacement, result)
 

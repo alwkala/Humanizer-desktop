@@ -7,6 +7,7 @@ LanguageRouter, and StyleRegistry.
 import os
 import sys
 import json
+import re
 import tempfile
 import pytest
 
@@ -156,10 +157,10 @@ def test_style_registry_custom_json():
             "description": "Customized legal drafting style pack",
             "target_burstiness": 0.45,
             "slop_replacements": [
-                {"pattern": r"\\bمن الجلي\\b", "replacement": "من الثابت"}
+                {"pattern": r"\bمن الجلي\b", "replacement": "من الثابت"}
             ],
             "vocabulary_map": [
-                {"pattern": r"\\bطرف ثاني\\b", "replacement": "الطرف الثاني"}
+                {"pattern": r"\bطرف ثاني\b", "replacement": "الطرف الثاني"}
             ]
         }
         with open(json_path, "w", encoding="utf-8") as f:
@@ -171,6 +172,10 @@ def test_style_registry_custom_json():
 
         retrieved = StyleRegistry.get_profile("legal_custom")
         assert retrieved.name == "Legal Custom Pack"
+
+        adapter = ArabicAdapter()
+        res = adapter.apply_profile_vocabulary("يقر طرف ثاني بالالتزام.", profile_id="legal_custom")
+        assert "الطرف الثاني" in res
 
 
 def test_arabic_clitic_connectors_and_keep_first():
@@ -298,7 +303,7 @@ def test_genuine_faa_not_stripped():
     out = adapter.rebalance_connectors(text)
     assert "وضلاً" not in out
     assert "وي المقابل" not in out
-    assert "ضلاً عن ذلك" not in out
+    assert not re.search(r"(?<!ف)ضلاً عن ذلك", out)
 
 
 def test_waw_and_faa_preserved_in_verbal_restructuring():
@@ -357,4 +362,58 @@ def test_cross_paragraph_discourse_tracker():
     # 2nd and 3rd paragraphs must be rotated to alternative connectors
     assert "بالإضافة إلى ذلك" not in out2
     assert "بالإضافة إلى ذلك" not in out3
+
+
+def test_no_ungrammatical_connector_verb():
+    """Verifies that connectors requiring nominal complements (e.g. كما أن) are never placed before verbs."""
+    adapter = ArabicAdapter()
+    text = (
+        "تسهم التقنية في خفض التكاليف. وبالإضافة إلى ذلك ترفع الإنتاجية، "
+        "وبالإضافة إلى ذلك تعزز التواصل الفعال."
+    )
+    out = adapter.rebalance_connectors(text)
+    assert not re.search(r"(?:كما أن|والواقع أن|كما يتضح أن)\s+[يتنأ]\w+", out)
+
+
+def test_copula_only_at_sentence_start():
+    """Verifies that nominal copula restructuring only triggers at sentence heads and not inside predicates preceded by كان."""
+    adapter = ArabicAdapter()
+    text = "أكد التقرير أن الهدف الأساسي هو التوسع الاستثماري في المنطقة."
+    out = adapter.restructure_syntax(text)
+    # Inside a clause preceded by "أن", it must NOT be rewritten to "يتمثل الهدف الأساسي في"
+    assert "يتمثل الهدف الأساسي في" not in out
+    assert "الهدف الأساسي هو التوسع" in out
+
+
+def test_no_elliptical_orphan():
+    """Verifies that sentences with elliptical covert subjects are preserved and not split into orphan fragments."""
+    adapter = ArabicAdapter()
+    cfg = EngineConfig(enable_burstiness_sculpting=True)
+    text = (
+        "واصل الفريق جمع العينات الميدانية بدقة متناهية وفق المعايير المعتمدة، "
+        "وشرع في تحليل البيانات الإحصائية وتوثيق النتائج الشاملة."
+    )
+    out = adapter.sculpt_burstiness(text, cfg)
+    # Clause 2 has covert subject ('شرع في'), must NOT be severed with a period
+    assert "وفق المعايير المعتمدة." not in out
+    assert "وشرع في تحليل" in out
+
+
+def test_lexicon_lint():
+    """Lints the entire Arabic lexicon ensuring zero tatweel leaks into replacements and outputs."""
+    from engine.lexicons.arabic_synonyms import (
+        ARABIC_REPETITIVE_CONNECTORS,
+        ARABIC_SYNTACTIC_RESTRUCTURING,
+        PROFILE_VOCABULARY_MAP,
+    )
+    for pat, alts in ARABIC_REPETITIVE_CONNECTORS:
+        for alt in alts:
+            assert "ـ" not in alt, f"Tatweel leak found in alternative: {alt}"
+
+    for pat, rep in ARABIC_SYNTACTIC_RESTRUCTURING:
+        assert "ـ" not in rep, f"Tatweel leak found in replacement: {rep}"
+
+    for profile, rules in PROFILE_VOCABULARY_MAP.items():
+        for pat, rep in rules:
+            assert "ـ" not in rep, f"Tatweel leak found in profile replacement: {rep}"
 

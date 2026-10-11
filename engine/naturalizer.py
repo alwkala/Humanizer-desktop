@@ -231,30 +231,6 @@ class HumanizerEngine:
         }
 
     @staticmethod
-    def _sculpt_burstiness(text: str) -> str:
-        """Modulates sentence length distributions to break monotonic AI rhythm."""
-        sentences = re.split(r"(?<=[.!?؟])\s+", text)
-        if len(sentences) < 2:
-            return text
-
-        result = []
-        for s in sentences:
-            words = s.split()
-            if len(words) >= 20 and (", " in s or "، " in s):
-                if "، " in s:
-                    parts = s.split("، ", 1)
-                    result.append(parts[0] + ".")
-                    result.append(parts[1])
-                elif ", " in s:
-                    parts = s.split(", ", 1)
-                    result.append(parts[0] + ".")
-                    result.append(parts[1].capitalize())
-            else:
-                result.append(s)
-
-        return " ".join(result)
-
-    @staticmethod
     def _inject_human_flaws(text: str, intensity: float) -> str:
         """Injects occasional subtle natural human slips when simulating student work."""
         sentences = re.split(r"(?<=[.!?])\s+", text)

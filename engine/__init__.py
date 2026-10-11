@@ -35,4 +35,7 @@ __all__ = [
     "SLMConfig",
     "BaseModelInference",
     "DiscourseSessionTracker",
+    "__version__",
 ]
+
+__version__ = "0.4.3"

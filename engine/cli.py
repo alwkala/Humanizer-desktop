@@ -36,6 +36,9 @@ CLR_GRAY = "\033[90m"
 CLR_WHITE = "\033[97m"
 
 
+CLI_VERSION = "0.4.3"
+
+
 def print_banner(quiet: bool = False):
     if quiet:
         return
@@ -43,7 +46,7 @@ def print_banner(quiet: bool = False):
   +===========================================================+
   |            HUMANIZER DESKTOP -- STANDALONE CLI            |
   |         Offline-First Neural Text Naturalization          |
-  |                     Version 0.3.0                         |
+  |                     Version {CLI_VERSION}                         |
   +===========================================================+{CLR_RESET}
 """
     print(banner)
