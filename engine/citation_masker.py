@@ -36,6 +36,17 @@ DIALOGUE_SPEAKER_PATTERN = re.compile(
 )
 
 
+# Regex matching quoted text ("...", '...', «...», “...”)
+QUOTE_PATTERN = re.compile(
+    r'["“«][^"”»\n]{2,200}["”»]|(?:^|(?<=[\s(]))\'[^\'\n]{2,100}\'(?=[.,!?;:\s)]|$)'
+)
+
+# Regex matching numbers, percentages, currency metrics
+NUMBER_METRIC_PATTERN = re.compile(
+    r'(?<![a-zA-Z0-9_\u0621-\u064A])\d+(?:[.,]\d+)?(?:\s*(?:%|٪|\$|€|£|¥|LE|EGP|SAR|AED))?(?![a-zA-Z0-9_\u0621-\u064A])'
+)
+
+
 class CitationMasker:
     """Safely masks and unmasks sensitive text entities across academic, dialogue, and general contexts."""
 
@@ -77,6 +88,14 @@ class CitationMasker:
         # 5. Statutory and Legal Entities
         if cfg.enable_legal_masking:
             masked_text = LEGAL_ENTITY_PATTERN.sub(make_repl("LEGAL_TOKEN"), masked_text)
+
+        # 6. Quoted Text Protection
+        if getattr(cfg, "enable_quote_masking", False):
+            masked_text = QUOTE_PATTERN.sub(make_repl("QUOTE_TOKEN"), masked_text)
+
+        # 7. Numbers and Metrics Protection
+        if getattr(cfg, "enable_number_masking", False):
+            masked_text = NUMBER_METRIC_PATTERN.sub(make_repl("NUM_TOKEN"), masked_text)
 
         return masked_text, mask_map
 

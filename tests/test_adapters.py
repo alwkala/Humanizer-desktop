@@ -171,3 +171,56 @@ def test_style_registry_custom_json():
 
         retrieved = StyleRegistry.get_profile("legal_custom")
         assert retrieved.name == "Legal Custom Pack"
+
+
+def test_arabic_clitic_connectors_and_keep_first():
+    adapter = ArabicAdapter()
+    # Sentence with "وبالإضافة إلى ذلك" and a repeated occurrence
+    text = (
+        "تسهم التقنية في خفض التكاليف. وبالإضافة إلى ذلك ترفع الإنتاجية في كافة الفروع، "
+        "وبالإضافة إلى ذلك تعزز التواصل الفعال."
+    )
+    out = adapter.rebalance_connectors(text)
+    # keep_first guarantee: first occurrence of "وبالإضافة إلى ذلك" is kept intact!
+    assert "وبالإضافة إلى ذلك" in out
+    # Second occurrence must be replaced with a varied alternative with prefix
+    assert out.count("وبالإضافة إلى ذلك") == 1
+
+
+def test_arabic_conditional_guard_burstiness():
+    adapter = ArabicAdapter()
+    cfg = EngineConfig(enable_burstiness_sculpting=True)
+    # Long conditional sentence that must NOT be split at the comma
+    conditional_text = (
+        "إذا أرادت المنظومة تحقيق التحول الرقمي الشامل بنجاح، "
+        "فإن الاستراتيجية تقتضي الالتزام الحاسم بتدريب الكوادر وبناء القدرات المؤسسية."
+    )
+    out = adapter.sculpt_burstiness(conditional_text, cfg)
+    # Apodosis "فإن" must not be orphaned after a period!
+    assert "فإن الاستراتيجية" in out
+    assert not out.endswith(". فإن الاستراتيجية")
+    assert "بنجاح، فإن" in out or "بنجاح. فإن" not in out
+
+
+def test_arabic_tatweel_free_and_noun_protection():
+    adapter = ArabicAdapter()
+    # "يقوم بتدريب" without tatweel -> becomes "يدرّب"
+    # "العمل على المشروع" -> "المشروع" must NOT happen, "العمل على المشروع" stays intact!
+    # "العمل على تطوير" -> becomes "تطوير"
+    text = "المستشار يقوم بتدريب الفريق. يواصل القسم العمل على المشروع الحالي، مع العمل على تطوير المنظومة."
+    out = adapter.restructure_syntax(text)
+    assert "يدرّب الفريق" in out
+    assert "العمل على المشروع" in out  # Noun protected!
+    assert "تطوير المنظومة" in out     # Verbal noun streamlined!
+
+
+def test_quote_and_number_masking():
+    from engine.citation_masker import CitationMasker
+    cfg = EngineConfig(enable_quote_masking=True, enable_number_masking=True)
+    text = 'أكد التقرير أن نسبة النمو بلغت 25.5% في عام 2024، وذكر المدير: "سنواصل التوسع الاستثماري".'
+    masked, mask_map = CitationMasker.mask(text, config=cfg)
+    assert '"سنواصل التوسع الاستثماري"' not in masked
+    assert "25.5%" not in masked
+    assert "2024" not in masked
+    unmasked = CitationMasker.unmask(masked, mask_map)
+    assert unmasked == text

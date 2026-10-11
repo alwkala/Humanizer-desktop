@@ -41,28 +41,48 @@ class ArabicAdapter(BaseLanguageAdapter):
 
         return result
 
+    CONDITIONAL_PREFIXES = (
+        "إذا", "لو", "إن", "لئن", "طالما", "حينما", "كلما", "بما أن", "نظراً لأن", "حيث أن", "مهما"
+    )
+    APODOSIS_PREFIXES = ("فإن", "فقد", "فهو", "فهي", "فلن", "فلا", "فليس", "فمن")
+
     def rebalance_connectors(self, text: str) -> str:
         """
         Rebalances repetitive AI discourse connectors (e.g., 'بالإضافة إلى ذلك')
         by alternating with authentic, diverse Arabic transitional expressions.
+        Preserves the first natural occurrence (keep_first=True) and seeds
+        alternative rotation to eliminate predictable machine signatures.
         """
         if not text:
             return text
 
         result = text
+        seed = abs(hash(text))
+
         for pattern_str, alternatives in ARABIC_REPETITIVE_CONNECTORS:
             matches = list(re.finditer(pattern_str, result))
             if len(matches) <= 1:
-                # If only one occurrence, keep or make concise
+                # If only one occurrence, keep natural and intact
                 continue
 
-            # If repeated multiple times, rotate through alternatives
-            alt_idx = 0
+            # If repeated multiple times: keep first occurrence, rebalance subsequent occurrences
             offset = 0
-            for m in matches:
+            alt_idx = seed % len(alternatives)
+            for i, m in enumerate(matches):
+                if i == 0:
+                    continue  # keep_first guarantee: do not touch the first natural occurrence
+
                 start, end = m.start() + offset, m.end() + offset
-                replacement = alternatives[alt_idx % len(alternatives)]
+                prefix = m.group(1) if m.re.groups >= 1 and m.group(1) else ""
+                chosen = alternatives[alt_idx % len(alternatives)]
                 alt_idx += 1
+
+                # If original had a clitic prefix like 'و' or 'ف' and replacement doesn't, attach it
+                if prefix and not chosen.startswith(prefix):
+                    replacement = prefix + chosen
+                else:
+                    replacement = chosen
+
                 result = result[:start] + replacement + result[end:]
                 offset += len(replacement) - (m.end() - m.start())
 
@@ -86,7 +106,7 @@ class ArabicAdapter(BaseLanguageAdapter):
         """
         Modulates Arabic sentence rhythm and length distribution.
         Breaks excessively long clauses connected by commas or conjunctions
-        to introduce natural cadence variation and elevate burstiness.
+        while strictly protecting conditional and causal clauses from syntactic mutilation.
         """
         if not text or not config.enable_burstiness_sculpting:
             return text
@@ -104,8 +124,14 @@ class ArabicAdapter(BaseLanguageAdapter):
                 first_part = parts[0].strip()
                 second_part = parts[1].strip()
 
-                # Add a full stop to first clause if it forms a coherent thought
-                if len(first_part.split()) >= 7 and len(second_part.split()) >= 7:
+                # Guard against breaking conditional / causal compound clauses
+                is_conditional = (
+                    any(first_part.startswith(p) for p in self.CONDITIONAL_PREFIXES) or
+                    any(second_part.startswith(p) for p in self.APODOSIS_PREFIXES)
+                )
+
+                # Add a full stop to first clause only if it forms an independent coherent thought
+                if not is_conditional and len(first_part.split()) >= 7 and len(second_part.split()) >= 7:
                     result.append(first_part + ".")
                     result.append(second_part)
                 else:
@@ -140,7 +166,10 @@ class ArabicAdapter(BaseLanguageAdapter):
         profile: str = "universal",
         target_score: float = 0.15
     ) -> str:
-        """Executes full Arabic naturalization pipeline."""
+        """
+        Executes metric-driven Arabic naturalization pipeline.
+        Features early-stopping feedback loop if target_score is achieved.
+        """
         if not text:
             return text
 
@@ -153,13 +182,20 @@ class ArabicAdapter(BaseLanguageAdapter):
         # 2. Syntactic & Copula Verbalization Restructuring
         transformed = self.restructure_syntax(transformed)
 
-        # 3. Conjunction Rebalancing
+        # 3. Dynamic Measurement Feedback Loop (Early-stopping if target_score reached)
+        if target_score > 0.0 and len(transformed.split()) >= 15:
+            from ..text_metrics import TextMetricsEngine
+            current_metrics = TextMetricsEngine.analyze(transformed)
+            if current_metrics.is_ai_slop_clean and current_metrics.ai_detector_score <= target_score:
+                return transformed
+
+        # 4. Conjunction Rebalancing (keep_first=True)
         transformed = self.rebalance_connectors(transformed)
 
-        # 4. Domain Profile Vocabulary Calibration
+        # 5. Domain Profile Vocabulary Calibration
         transformed = self.apply_profile_vocabulary(transformed, profile_id=profile)
 
-        # 5. Burstiness & Cadence Sculpting
+        # 6. Burstiness & Cadence Sculpting (Guarded against conditional mutilation)
         if config.enable_burstiness_sculpting:
             transformed = self.sculpt_burstiness(transformed, config)
 

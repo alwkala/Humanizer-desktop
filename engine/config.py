@@ -20,6 +20,8 @@ class EngineConfig:
     enable_code_masking: bool = True         # Inline code and markdown code blocks (`...`, ```...```)
     enable_url_masking: bool = True          # URLs and email addresses
     enable_dialogue_protection: bool = True  # Dialogue speaker tags (e.g. "Alice:", "User:")
+    enable_quote_masking: bool = False       # Quoted text ("...", '...', «...», “...”) (Off by default)
+    enable_number_masking: bool = False      # Numeric quantities and percentages (Off by default)
 
     # 2. Cleansing & Naturalization Toggles
     enable_ai_slop_cleansing: bool = True    # Replaces banned AI hallmarks (delve, tapestry, etc.)
