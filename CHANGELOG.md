@@ -9,12 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Planned
 - **Phase 2: Local Neural Inference Integration (v0.4.0)**:
-  - Model-independent inference abstraction (`engine/slm/`) supporting local CPU execution via `llama-cpp-python`.
-  - Benchmarking candidate quantized models: Qwen-2.5-1.5B-Instruct, Llama-3.2-1B, and Gemma 2-2B GGUF.
+  - Model-independent inference abstraction (`engine/slm/`) supporting local CPU execution via `llama-cpp-python` / `llama.dll`.
+  - Two-Tier Edition Strategy: Standard Edition (~450MB with Qwen3-0.6B/0.8B) vs Pro Edition (~1.2GB with Qwen2.5-1.5B/Qwen3-1.7B/2B) using dedicated offline installers.
+  - Benchmarking candidate quantized models across Arabic and English datasets for semantic fidelity, latency, and memory footprint.
 - **Phase 3: Desktop Productization & Fully Bilingual PySide6 UI (v0.5.0)**:
   - Native PySide6 shell with unified controls for segment rules, language routing, model selection, and complete bilingual UI localization.
 - **Phase 4: Commercial Distribution & Packaging (v1.0.0)**:
-  - Standalone Nuitka C++ compilation, Inno Setup installer, and Ed25519 node-locked licensing.
+  - Standalone Nuitka C++ compilation, Inno Setup dual installers (`Humanizer-Setup-Standard.exe` & `Humanizer-Setup-Pro.exe`), and Ed25519 node-locked licensing.
 
 ## [0.3.0] - 2026-10-11
 

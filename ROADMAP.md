@@ -70,13 +70,14 @@ This roadmap tracks the development milestones of the standalone **Humanizer Des
 ### Phase 2: Local Neural Inference Integration (v0.4.0)
 - [ ] **Status: Planned**
 - **Deliverables**:
-  - [ ] Implement model-independent inference abstraction (`engine/slm/`) supporting local CPU execution via `llama-cpp-python`.
-  - [ ] Rigorous benchmark evaluation on Arabic & English test datasets across candidate quantized models:
-    - **Qwen-2.5-1.5B-Instruct (GGUF Q4_K_M)** (primary candidate for Arabic/English parity).
-    - **Llama-3.2-1B-Instruct** (ultra-lightweight candidate).
-    - **Gemma 2-2B** (academic/knowledge synthesis candidate).
-  - [ ] Benchmark measurements: semantic fidelity, naturalness, latency, peak RAM footprint, and license compliance.
-  - [ ] Dual-engine processing strategy: Fast Rule/Lexicon Mode vs Deep Neural SLM Mode.
+  - [ ] Implement model-independent inference abstraction (`engine/slm/`) supporting local CPU execution via `llama-cpp-python` / `llama.dll`.
+  - [ ] Two-Tier Edition Strategy Integration:
+    - **Standard Edition Tier**: Lightweight GGUF (Qwen3-0.6B / Qwen3.5-0.8B) bundled in ~450MB standalone installer.
+    - **Pro Edition Tier**: High-fidelity GGUF (Qwen2.5-1.5B / Qwen3-1.7B / 2B) bundled in ~1.2GB standalone installer.
+  - [ ] Benchmarking and evaluation across Arabic & English test datasets:
+    - Semantic fidelity, citation integrity, naturalness, inference latency (token/s), and peak RAM footprint.
+  - [ ] Dual-engine processing pipeline: Fast Rule/Lexicon Mode vs Deep Neural SLM Mode.
+  - [ ] Segment-tailored prompt templates and parameter calibration (temperature, top_p, repetition penalty).
 
 ---
 
