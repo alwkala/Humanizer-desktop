@@ -5,6 +5,15 @@ All notable changes to the Humanizer Desktop project will be documented in this 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Planned & In Progress
+- **Specialized Multi-Segment & Bilingual Architecture (Phase 2 - v0.3.0)**:
+  - Language adapter layer (`engine/adapters/`): Abstract `BaseLanguageAdapter`, `EnglishAdapter` (texthumanize + Phantom), and `ArabicAdapter` (semantic lexicon + conjunction rebalancing + morphological restructuring).
+  - Multi-segment policy calibration: Academic (100% citation & statute preservation), Content Creator (conversational flow & rhythm), Marketing (brand & code block retention).
+  - Extensible style system (`engine/lexicons/`): Declarative schema allowing live registration and updates of custom domain style packs without core code modifications.
+  - Future local Edge SLM integration tier (`engine/slm/`): Offline quantized inference using Qwen-2.5-1.5B / Llama-3.2-1B / Gemma 2-2B GGUF.
+
 ## [0.2.2] - 2026-10-11
 
 ### Added

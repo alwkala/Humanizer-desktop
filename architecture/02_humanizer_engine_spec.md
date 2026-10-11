@@ -1,154 +1,97 @@
-# مواصفات محرك المعالجة ونواة الـ NLP (Humanizer Core Engine Specification)
+# مواصفات محرك المعالجة المتخصص ونواة الـ NLP متعددة الشرائح (Humanizer Multi-Segment & Bilingual Engine Specification)
 
-**المعرف:** ARCH-DESKTOP-02-ENGINE-SPEC · **التاريخ:** 2026-10-11 · **الحالة:** Approved · **الإصدار:** 1.0.0
+**المعرف:** ARCH-DESKTOP-02-ENGINE-SPEC · **التاريخ:** 2026-10-11 · **الحالة:** Approved · **الإصدار:** 2.0.0
 
-> **الفكرة المحورية:** يوثق هذا الملف المواصفات الدقيقة لمحرك الذكاء الاصطناعي ومعالجة النصوص (Humanizer Core)، وخوارزميات نحت الـ Perplexity، وحماية الاستشهادات الأكاديمية بدقة 100%، وحساب مقاييس التباين الإيقاعي وكواشف الـ AI دون أي اعتماد على واجهة المستخدم.
+> **الفكرة المحورية:** يوثق هذا الملف المواصفات الدقيقة لمحرك **Humanizer Desktop** المتخصص الموجه للشرائح المهنية المتعددة (الأكاديمية، صناعة المحتوى، والتسويق والأعمال)، معمارية المهايئات ثنائية اللغة (Arabic & English Adapters)، نظام تسجيل وتحديث الأنماط المرنة، ومسار الترقية نحو النماذج اللغوية العصبية المدمجة محلياً (Edge SLM Tier).
 
 ---
 
-## 1. مخطط تدفق معالجة المستندات (Processing Pipeline)
+## 1. الشرائح المستهدفة وقواعد التخصيص التحريرية (Target Segments & Editorial Policies)
 
-`mermaid
+صُممت قواعد المعالجة في المحرك لتتكيف كلياً مع نوع النص وطبيعة الشريحة المستهدفة:
+
+```mermaid
 graph TD
-    InputDoc[مستند Word الأصلي .docx / نص خام] --> ShadowCopy[إنشاء نسخة مؤقتة آمنة Shadow Copy]
-    ShadowCopy --> CitationMask[عزل الاستشهادات الأكاديمية والقوانين CitationMasker]
+    InputText[النص المدخل: إنجليزي / عربي / مستند DOCX] --> SegmentSelector{تحديد الشريحة التحريرية}
     
-    subgraph "Core NLP Transformation (Paragraph by Paragraph)"
-        CitationMask --> TokenizedText[نصوص معزولة الرموز]
-        TokenizedText --> PerplexitySculpt[نحت تباين الحيرة الإحصائية Perplexity Sculptor]
-        PerplexitySculpt --> AdversarialOpt[التحسين التكيفي المقاوم PHANTOM™ Optimization]
-        AdversarialOpt --> BurstinessTune[ضبط تباين أطوال الجمل Burstiness >= 0.40]
-    end
+    SegmentSelector -->|الأكاديميون والباحثون| AcademicRule[قواعد الأكاديميين: حماية 100% للاستشهادات هارفارد/APA والمراسيم، ونحت البيربليكسيتي بدون عامية]
+    SegmentSelector -->|صناع المحتوى والناشرون| CreatorRule[قواعد صناع المحتوى: تنويع الإيقاع، إزالة الكليشيهات الرتيبة، الحفاظ على نبرة السرد وجاذبية القراءة]
+    SegmentSelector -->|فرق التسويق والأعمال| MarketingRule[قواعد التسويق: حماية المصطلحات التقنية والروابط والأكواد، وإبراز الوضوح الإداري وقوة الإقناع]
     
-    BurstinessTune --> RestoreCitations[استرجاع الاستشهادات الأصلية بدقة 100%]
-    RestoreCitations --> DocxAssemble[إعادة بناء مستند Word مع الحفاظ على التنسيقات]
-    DocxAssemble --> QualityAudit[فحص بوابات الجودة TextMetrics & QualityGate]
-    QualityAudit --> OutputDoc[المستند النهائي المعتمد بنسبة كشف <= 15%]
-`
+    AcademicRule --> LangRouter{موجّه اللغة}
+    CreatorRule --> LangRouter
+    MarketingRule --> LangRouter
+    
+    LangRouter -->|English Text| ENAdapter[English Adapter: texthumanize + Phantom + Slop Cleansing]
+    LangRouter -->|Arabic Text| ARAdapter[Arabic Adapter: معجم المرادفات + تنويع الروابط + توازن الإيقاع]
+    
+    ENAdapter --> MetricsVerify[التحقق الصارم عبر TextMetrics و QualityGate]
+    ARAdapter --> MetricsVerify
+    MetricsVerify --> FinalOutput[مخرجات طبيعية تجتاز Turnitin و GPTZero و Copyleaks]
+```
+
+### تفاصيل الشرائح المهنية:
+1. **شريحة الباحثين الأكاديميين (Academic Researchers & Scholars)**:
+   * **القيود:** حماية 100% لأسماء الباحثين، التواريخ، الصفحات `(Author, Year, p. X)`، والمراسيم القانونية والمواد التشريعية.
+   * **أسلوب الصياغة:** رصين، علمي، خالٍ من التعابير العامية أو الانزلاق اللغوي غير المنضبط.
+   * **الهدف:** اجتياز Turnitin و GPTZero بنسبة $AI \le 15\%$ وتحقيق $Burstiness \ge 0.45$.
+
+2. **شريحة صناع المحتوى والناشرين الرقميين (Content Creators & Publishers)**:
+   * **القيود:** الحفاظ على سلاسة السرد، وعناوين التنسيق والـ Markdown، ونبرة الكاتب الفردية.
+   * **أسلوب الصياغة:** تدفق لغوي ديناميكي، إيقاع سريع، وتصفية كاملة للعبارات الافتتاحية المبتذلة (مثل: "في عالم اليوم المتسارع"، "delve into").
+   * **الهدف:** تفادي الفلاتر الخوارزمية مع الحفاظ على زمن قراءة جذاب ومعدل ارتداد منخفض.
+
+3. **شريحة فرق التسويق والأعمال (Marketing & Business Teams)**:
+   * **القيود:** حماية الروابط، عناوين البريد، الأكواد البرمجية، والعلامات التجارية وشعارات المنتجات.
+   * **أسلوب الصياغة:** مباشر، مقنع، يزيل الركاكة والحشو، ويركز على القيمة والوضوح الإداري.
+   * **الهدف:** تقارير ورسائل بريدية ومقالات ترويجية تبدو مكتوبة بواسطة محترفين متمرسين.
 
 ---
 
-## 2. العقد البرمجي الموحد للمحرك (EngineProtocol)
+## 2. معمارية المهايئات اللغوية ثنائية اللغة (Bilingual Adapter Architecture)
 
-يجب أن ينفذ المحرك الواجهة القياسية التالية لضمان إمكانية استدعائه بسلاسة من الواجهة أو من سطر الأوامر (CLI):
+يتكون المحرك من واجهة موحدة `BaseLanguageAdapter` ترث منها مهايئات اللغات المخصصة:
 
-`python
-from typing import Callable, Optional, Dict, Any
-from dataclasses import dataclass
-
-@dataclass
-class EngineProgress:
-    percentage: int           # 0 to 100
-    current_step: str         # "masking", "sculpting", "verifying", "assembling"
-    paragraphs_done: int
-    total_paragraphs: int
-
-@dataclass
-class TransformationResult:
-    success: bool
-    output_path: str
-    word_count: int
-    burstiness_score: float
-    initial_ai_score: float
-    final_ai_score: float
-    citations_preserved: int
-    error_message: Optional[str] = None
-
-class HumanizerEngineProtocol:
-    def humanize_text(
-        self,
-        text: str,
-        target_score: float = 0.15,
-        profile: str = "academic",
-        protect_citations: bool = True
-    ) -> str:
-        """معالجة نصوص مباشرة مع خفض نسبة كشف الذكاء الاصطناعي."""
-        ...
-
-    def humanize_docx(
-        self,
-        input_docx: str,
-        output_docx: str,
-        target_score: float = 0.15,
-        profile: str = "academic",
-        protect_citations: bool = True,
-        progress_callback: Optional[Callable[[EngineProgress], None]] = None,
-        cancel_token: Optional[Callable[[], bool]] = None
-    ) -> TransformationResult:
-        """معالجة مستند Word كامل فقرة تلو الأخرى مع دعم إلغاء المهمة وإرسال نسب التقدم."""
-        ...
-
-    def analyze_metrics(self, text: str) -> Dict[str, Any]:
-        """فحص قياسي فوري لمؤشرات الـ Burstiness و TTR ومصطلحات الـ Slop ودرجة كاشف الـ AI."""
-        ...
-`
+```text
+engine/
+├── adapters/
+│   ├── __init__.py
+│   ├── base_adapter.py        # العقد المجرد: can_handle(), naturalize(), clean_slop()
+│   ├── en_adapter.py          # مهايئ الإنجليزية: texthumanize + Phantom Optimization
+│   └── ar_adapter.py          # مهايئ العربية: معجم البدائل الفصيحة + تنويع الروابط وحروف العطف
+├── lexicons/                  # المعاجم اللغوية الموسعة
+│   ├── arabic_synonyms.py     # بنك المترادفات والبدائل التحريرية العربية
+│   └── slop_lexicon.py        # قوائم العبارات النمطية للذكاء الاصطناعي (عربي وإنجليزي)
+```
 
 ---
 
-## 3. محرك عزل وحماية الاستشهادات (CitationMasker)
+## 3. نظام الأنماط القابل للتحديث والتوسيع (Extensible Stylistic Registry)
 
-* **الهدف:** منع تشويه أسماء الباحثين، سنوات النشر، أرقام الصفحات، والقوانين والتشريعات المحلية أثناء عمليات إعادة الصياغة اللغوية.
-* **النمط التعبيري (Regex Patterns):**
-  * استشهادات هارفارد و APA: `\([A-Z][a-zA-Z\s]+(?:et\s+al\.)?,\s*\d{4}[a-z]?(?:,\s*p\.\s*\d+)?\)`
-  * القوانين واللوائح والتشريعات العامة: `\b(?:(?:Federal|State|Public|Civil|Commercial|Labor)?\s*Law\s+No\.\s*\d+[\d/]*|Decree\s+No\.\s*\d+[\d/]*|Article\s+\d+)\b`
-* **آلية الاستبدال:** استبدال كل عنصر برمز مميز محمي لا تتطرق إليه نماذج اللغة (مثل [[__CITATION_TOKEN_001__]]).
-* **ضمان الاسترجاع:** التحقق الآلي الصارم من أن عدد الرموز المسترجعة يطابق تماماً عدد الرموز المحمية بنسبة 100%.
-
----
-
-## 4. محرك كسر النمطية ونحت التباين (Perplexity & Burstiness Sculptor)
-
-* **كسر التناظر الجملي (Sentence Length Variance):**
-  * نماذج اللغة التوليدية تنتج جملاً متقاربة في الطول بشكل رتيب.
-  * يفرض المحرك توزيعاً إيقاعياً يجمع بين:
-    * جمل قصيرة ومباشرة (< 10 كلمات) بنسبة لا تقل عن 20%.
-    * جمل مركبة غنية بالأفكار (> 25 كلمة) بنسبة لا تقل عن 15%.
-  * تحقيق معامل تباين (Burstiness Score = $\sigma / \mu \ge 0.45$).
-* **خوارزمية التحسين التكيفي (Adaptive Humanization):**
-  * استدعاء 	exthumanize.humanize_until_human() مع دعم تدرج PHANTOM™ حتى تنخفض احتمالية الـ AI إلى أقل من 15% وتصنيف human.
-* **الحظر التام للمصطلحات النمطية (Zero AI Slop Rule):**
-  * فحص تلقائي يمنع مصطلحات الذكاء الاصطناعي المبتذلة (مثل: delve, 	apestry, eacon, crucible, pivotal role, 	estament to).
+ما يميز التطبيق هو **مرونته وإمكانية إضافة وتحديث أنماط لغوية جديدة** دون الحاجة لتعديل النواة الأساسية:
+* **تعريف النمط (Style Definition Schema)**:
+  ```python
+  @dataclass
+  class StyleProfile:
+      profile_id: str                      # مثال: "tech_journalism", "legal_brief"
+      target_segment: str                  # "academic", "marketing", "creator"
+      target_burstiness: float             # 0.45 إلى 0.65
+      custom_slop_terms: List[str]         # مصطلحات مخصصة للحظر
+      protected_patterns: List[Pattern]    # أنماط regex إضافية للحماية
+      conjunction_style: str               # أسلوب الربط وتوزيع الفواصل
+      tier: str = "custom"
+  ```
+* **سجل الأنماط المفتوح (Dynamic Style Registry)**:
+  يسمح للمستخدمين والمطورين بإيداع ملفات أنماط مخصصة (JSON/YAML) في مجلد الأنماط، ليقوم المحرك بتحميلها لحظياً دون إعادة بناء التطبيق.
 
 ---
 
-## 5. محول التشغيل الخلفي للواجهة (QThread Worker Adapter)
+## 4. مسار النماذج العصبية المحلية المدمجة (Local Edge SLM Tier - Phase 2 LLM Evolution)
 
-لكي تتواصل واجهة PySide6 مع المحرك دون تعليق النافذة، يتم ربط المحرك عبر محول مخصص في خيط خلفي:
-
-`python
-from PySide6.QtCore import QThread, Signal
-
-class HumanizerWorker(QThread):
-    progress_changed = Signal(int, str)       # (percentage, status_text)
-    finished_success = Signal(object)         # (TransformationResult)
-    failed = Signal(str)                      # (error_message)
-
-    def __init__(self, engine, input_path, output_path, target_score, profile):
-        super().__init__()
-        self.engine = engine
-        self.input_path = input_path
-        self.output_path = output_path
-        self.target_score = target_score
-        self.profile = profile
-        self._is_cancelled = False
-
-    def cancel(self):
-        self._is_cancelled = True
-
-    def run(self):
-        try:
-            result = self.engine.humanize_docx(
-                input_docx=self.input_path,
-                output_docx=self.output_path,
-                target_score=self.target_score,
-                profile=self.profile,
-                progress_callback=lambda p: self.progress_changed.emit(p.percentage, p.current_step),
-                cancel_token=lambda: self._is_cancelled
-            )
-            if self._is_cancelled:
-                self.failed.emit("تم إلغاء العملية بواسطة المستخدم.")
-            else:
-                self.finished_success.emit(result)
-        except Exception as e:
-            self.failed.emit(str(e))
-`
+ضمن المرحلة اللاحقة، سيوفر المحرك خيار التبديل إلى نموذج لغوي عصبي صغير مكمم (Quantized SLM) يعمل أوفلاين 100% على معالج الجهاز:
+* **النماذج المعتمدة:**
+  * **Qwen-2.5-1.5B-Instruct (GGUF Q4_K_M)**: الخيار الأقوى والأعلى دقة في فهم وصياغة العربية والإنجليزية الأكاديمية والتسويقية بحجم تقريبي 1.1 جيجابايت.
+  * **Llama-3.2-1B-Instruct**: نموذج فائق السرعة والخفة للأجهزة المحدودة الموارد.
+  * **Gemma 2-2B**: خيار تحريري مدرب بدقة على الأسلوب المعرفي والأكاديمي.
+* **محرك التشغيل المحلي:**
+  دمج استدلال محلي مستقل عبر `llama-cpp-python` يستهلك أقل من 1.5 جيجابايت من الذاكرة العشوائية (RAM) دون الحاجة لبطاقة رسوميات خارجية.
