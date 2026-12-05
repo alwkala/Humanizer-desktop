@@ -61,11 +61,14 @@ AR_LEGAL_ENTITY_PATTERN = re.compile(
 )
 
 # Regex matching Arabic dialogue speaker tags (e.g. "المحاور:", "الباحث:", "المتحدث 1:", "س:")
-# Negative lookahead protects document headings and numbered lists (الهدف:, النتيجة:, أولاً:)
+# Negative lookahead protects document headings and numbered lists (الهدف:, النتيجة:, المسار الأول:, أولاً:)
 AR_DIALOGUE_SPEAKER_PATTERN = re.compile(
     r"(?m)^(?![\s]*(?:الهدف|النتيجة|ملاحظة|الملاحظة|تنبيه|أولاً|ثانياً|ثالثاً|رابعاً|خامساً|"
-    r"المطلب|المبحث|الفصل|الباب|تمهيد|خلاصة|الخلاصة|المسار|الحل|الاستراتيجية)\s*:)"
-    r"[\s]*(?:(?:المحاور|المتحدث|الباحث|السائل|المجيب|العميل|المرشح)(?:\s+[\dأ-يa-zA-Z]+|\s*\([\dأ-يa-zA-Z]+\))?|"
+    r"سادساً|سابعاً|ثامناً|تاسعاً|عاشراً|المطلب|المبحث|الفصل|الباب|تمهيد|خلاصة|الخلاصة|"
+    r"المسار|الحل|الاستراتيجية|الخيار|البديل|المرحلة|الخطوة|المحور|الجانب|العنصر|القسم|"
+    r"الجزء|النوع|الصنف|السبب|الشرط|الميزة|المميزات|العيوب|المدخلات|المخرجات|التوصية|التوصيات|"
+    r"التعريف|المفهوم|السؤال|الجواب)(?:\s+[\u0621-\u064A\d]+){0,3}\s*:)"
+    r"[\s]*(?:(?:المحاور|المتحدث|الباحث|السائل|المجيب|العميل|المرشح|المذيع|الراوي)(?:\s+[\dأ-يa-zA-Z]+|\s*\([\dأ-يa-zA-Z]+\))?|"
     r"[سج]|(?:[\u0621-\u064A]{2,15}(?:\s+[\u0621-\u064A]{2,15}){0,2}))\s*:"
 )
 
@@ -119,8 +122,8 @@ class CitationMasker:
             masked_text = LEGAL_ENTITY_PATTERN.sub(make_repl("LEGAL_TOKEN"), masked_text)
             masked_text = AR_LEGAL_ENTITY_PATTERN.sub(make_repl("LEGAL_TOKEN"), masked_text)
 
-        # 7. Numbers and Metrics Protection
-        if getattr(cfg, "enable_number_masking", False) or getattr(cfg, "enable_local_slm", False):
+        # 7. Numbers and Metrics Protection (explicit toggle only)
+        if getattr(cfg, "enable_number_masking", False):
             masked_text = NUMBER_METRIC_PATTERN.sub(make_repl("NUM_TOKEN"), masked_text)
 
         return masked_text, mask_map

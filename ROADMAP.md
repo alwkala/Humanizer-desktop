@@ -111,7 +111,16 @@ This roadmap tracks the development milestones of the standalone **Humanizer Des
   - [x] **Zero Tatweel Leakage**: Complete purge of tatweel characters (`ـ`) from all lexicon replacement banks.
   - [x] Automated test suite expanded to 58 unit tests (100% Green).
 
-### Phase 2.4: Empirical Measurement & Rule Calibration (v0.4.4)
+### Phase 2.4: Edge SLM Neural Rewriting & Mask Disambiguation (v0.4.4)
+- [x] **Status: Completed** (2026-10-11)
+- **Deliverables**:
+  - [x] **Heading Disambiguation in `CitationMasker`**: Negative lookahead extension protecting multi-word headings (`المسار الأول:`, `الخيار الثاني:`) from being falsely masked as dialogue speaker tokens.
+  - [x] **SLM Token Reconciliation**: Leading mask token re-attachment ensuring no drop-off when neural SLM omits conversational or structural prefixes.
+  - [x] **Post-Processing Artifact Purge**: Automated stripping of reasoning chatter (`<think>`), preamble labels (`النص المحسن:`), trailing explanations (`الشرح:`), and markdown formatting asterisks (`**`).
+  - [x] **Assertive Arabic SLM Prompts**: Overhauled `ARABIC_SYSTEM_PROMPT` and `SEGMENT_INSTRUCTIONS_AR` with strict classical Arabic lock and active paraphrasing imperatives.
+  - [x] Automated test suite maintained at 58 unit tests (100% Green).
+
+### Phase 2.5: Empirical Measurement & Rule Calibration (v0.4.5)
 - [ ] **Status: Planned**
 - **Deliverables**:
   - [ ] **Golden Evaluation Dataset**: Curate 50–100 benchmark texts across 3 registers (Academic, Business, Marketing) with paired reference human naturalizations.
@@ -122,15 +131,15 @@ This roadmap tracks the development milestones of the standalone **Humanizer Des
 ---
 
 ### Phase 3: Desktop Productization & Fully Bilingual PySide6 UI (v0.5.0)
-- [ ] **Status: Planned**
+- [x] **Status: Completed** (2026-10-11)
 - **Deliverables**:
-  - [ ] Native Windows 10/11 desktop shell with Modern Dark QSS styling.
-  - [ ] Complete native bilingual interface (Arabic & English UI localization with instant LTR/RTL switching).
-  - [ ] Comprehensive UI controls exposing all engine layers: Segment Selector (Academic, Creator, Marketing), Language Strategy Selector, and Processing Mode (Fast Rule vs Deep SLM).
-  - [ ] Interactive file DropZone supporting `.docx`, `.txt`, and `.md` files.
-  - [ ] Multi-threaded processing via `HumanizerWorker(QThread)` with responsive progress signals and cancellation.
-  - [ ] Dual comparison view (Before vs After) and circular metrics gauges for Burstiness and AI Detection scores.
-  - [ ] Responsiveness and UI tests via `pytest-qt`.
+  - [x] Native Windows 10/11 desktop shell (`HumanizerShell`) with Modern Dark QSS styling (`dark_theme.qss`).
+  - [x] Complete native bilingual interface (`LocalizationManager`) with instant LTR/RTL switching (Arabic & English).
+  - [x] Comprehensive UI controls exposing all engine layers: Segment Selector (`PresetSelectorWidget`), Language Strategy Selector, and Processing Mode (`EngineModeSelectorWidget` - Fast Rule vs Deep SLM).
+  - [x] Interactive file DropZone (`DropZoneWidget`) supporting `.docx`, `.txt`, and `.md` files.
+  - [x] Multi-threaded processing via `HumanizerWorker(QThread)` with responsive progress signals and cooperative cancellation.
+  - [x] Dual comparison view (`DualDiffViewWidget`) and circular vector metrics gauge (`MetricsGaugeWidget`).
+  - [x] Automated UI test suite (`tests/test_ui.py`) expanding total test suite to 66 unit tests (100% Green).
 
 ---
 

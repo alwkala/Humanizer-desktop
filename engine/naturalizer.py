@@ -107,10 +107,10 @@ class HumanizerEngine:
             try:
                 from .slm import SLMEngine, SLMConfig
                 slm_eng = SLMEngine.get_instance()
-                if cfg.slm_model_path and not slm_eng.is_available():
+                if not slm_eng.is_available():
                     slm_cfg = SLMConfig(
                         model_path=cfg.slm_model_path,
-                        model_tier=cfg.slm_model_tier
+                        model_tier=cfg.slm_model_tier or "auto"
                     )
                     slm_eng.load_model(slm_cfg)
 

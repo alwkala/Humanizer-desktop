@@ -21,10 +21,10 @@ class SLMConfig:
     n_gpu_layers: int = 0                     # Offload layers to GPU if available (0 = pure CPU)
     
     # Sampling parameters
-    temperature: float = 0.35                 # Low temperature for controlled, faithful rewriting
+    temperature: float = 0.45                 # Balanced temperature for natural variety without repetition
     top_p: float = 0.90                       # Nucleus sampling
     top_k: int = 40
-    repeat_penalty: float = 1.15              # Penalize repetitive phrases and AI loops
+    repeat_penalty: float = 1.18              # Penalize repetitive phrases and AI loops
     max_tokens: int = 1024                    # Max generation tokens per paragraph
     
     # Behavioral toggles

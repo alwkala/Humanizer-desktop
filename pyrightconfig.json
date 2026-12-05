@@ -1,0 +1,16 @@
+{
+  "include": [
+    "engine",
+    "app",
+    "tests"
+  ],
+  "pythonPath": "C:\\Users\\waels\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+  "pythonPlatform": "Windows",
+  "pythonVersion": "3.12",
+  "extraPaths": [
+    "c:\\wamp64\\www\\Agent_inside\\Humanizer",
+    "C:\\Users\\waels\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages"
+  ],
+  "reportMissingImports": "none",
+  "reportMissingModuleSource": "none"
+}

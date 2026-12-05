@@ -21,7 +21,7 @@ from engine.naturalizer import HumanizerEngine
 def test_slm_config_defaults():
     cfg = SLMConfig()
     assert cfg.n_ctx == 2048
-    assert cfg.temperature == 0.35
+    assert cfg.temperature == 0.45
     assert cfg.fallback_to_rules is True
     assert cfg.verify_mask_integrity is True
     assert cfg.model_tier == "auto"

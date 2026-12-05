@@ -13,6 +13,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Phase 4: Commercial Distribution & Packaging (v1.0.0)**:
   - Standalone Nuitka C++ compilation, Inno Setup dual installers (`Humanizer-Setup-Standard.exe` & `Humanizer-Setup-Pro.exe`), and Ed25519 node-locked licensing.
 
+## [0.5.0] - 2026-10-11
+
+### Added
+- **Native PySide6 Desktop GUI Application (`app/`)**:
+  - `app/shell.py`: High-DPI native desktop shell (`HumanizerShell`) with integrated navigation, responsive layout, and top-bar branding.
+  - `app/i18n/`: Comprehensive bilingual localization system (`LocalizationManager`) supporting instant runtime switching between Arabic (RTL) and English (LTR).
+  - `app/styles/`: Custom Modern Dark styling (`dark_theme.qss`) in Deep Slate & Vibrant Cyan with typography loaders for Cairo and Inter.
+  - `app/workers/humanizer_worker.py`: Non-blocking asynchronous processing worker (`HumanizerWorker(QThread)`) with responsive progress reporting, cancellation support, and strict engine isolation.
+  - `app/widgets/drop_zone.py`: Interactive drag & drop target supporting Word documents (`.docx`), plain text (`.txt`), and Markdown (`.md`).
+  - `app/widgets/metrics_gauge.py`: Custom vector circular arc meter (`QPainter`) rendering real-time AI probability scores alongside Burstiness, TTR, and word count cards.
+  - `app/widgets/dual_diff_view.py`: Split-pane synchronized comparison editor with word tracking and one-click clipboard copying.
+  - `app/widgets/preset_selector.py`: Segment profile selector chip bar (Universal, Academic, Business, Marketing, Conversational).
+  - `app/widgets/mode_selector.py`: Dynamic engine mode toggle (Fast Rule-Based vs Local Neural SLM) with automatic GGUF model discovery.
+  - `app/views/editor_view.py`: Integrated workspace connecting all transformation controls and background worker execution.
+  - `app/views/settings_view.py`: Model management and granular layer toggles for citations, legal entities, code, URLs, dialogue tags, and AI slop.
+- **Automated UI Test Suite (`tests/test_ui.py`)**:
+  - 8 headless integration and unit tests covering localization, drop zone events, vector painting, worker threading, and shell lifecycle via `pytest-qt`.
+  - Expanded total test suite to **66 passing unit tests (100% Green)**.
+
+### Fixed
+- **UI Layout & Bi-Directional Rendering Polish**:
+  - Split top controls bar into two distinct vertical rows (Style Presets on Row 1, Processing Engine and Model Selection on Row 2) inside a styled container card, completely eliminating preset chip compression and radio button text truncation.
+  - Re-architected metrics panel layout vertically with fixed width constraints (320px–360px) and a 7:3 stretch ratio against the dual diff view, preventing compression of 2x2 stat cards and circular arc gauge.
+  - Localized dual-diff word counters (`{count} كلمة` in Arabic / `{count} words` in English) with instant reactive updates across language toggles and text clearing.
+  - Streamlined window title to `Humanizer Desktop v0.5.0` to eliminate Windows Bi-Di rendering inversion in Arabic RTL mode.
+
+## [0.4.4] - 2026-10-11
+
+### Fixed
+- **Structural Heading & List Protection (`engine/citation_masker.py`)**:
+  - Expanded negative lookahead in `AR_DIALOGUE_SPEAKER_PATTERN` to prevent false-positive masking of multi-word headings (such as `المسار الأول:`, `الخيار الثاني:`, `الهدف الأساسي:`) as dialogue speaker tokens (`__SPEAKER_TOKEN_...__`).
+  - Restricted number and metric masking strictly to explicit toggle (`enable_number_masking`), preventing unintended tokenization of numbers during SLM inference.
+- **SLM Token Reconciliation & Leading Prefix Restoration (`engine/slm/engine.py`)**:
+  - Added leading mask token reconciliation ensuring that if an edge SLM omits a leading token (e.g. speaker tag or section prefix), it is restored at sentence head prior to integrity validation.
+  - Broadened required mask token regex to `__[A-Z]+_TOKEN_\d+__` guaranteeing universal coverage across citations, legal entities, speakers, quotes, and URLs.
+- **Post-Processing Artifact & Commentary Purging (`engine/slm/engine.py`)**:
+  - Introduced stop sequences for trailing explanation sections (`\n\nالشرح:`, `\n\nالتوضيح:`, `\n\nملاحظة:`, `\n\nExplanation:`).
+  - Cleaned conversational introductory chatter (`النص المحسن:`, `إليك النص:`) and stripped unneeded markdown formatting asterisks (`**`) from plain text output.
+- **Prompt Assertiveness & Language Lock (`engine/slm/prompts.py`)**:
+  - Overhauled `ARABIC_SYSTEM_PROMPT` and `SEGMENT_INSTRUCTIONS_AR` with active restructuring imperatives, strict modern standard Arabic enforcement, prohibition of cross-lingual drift, and explicit instruction to preserve headings and technical terms.
+  - Tuned default sampling parameters in `SLMConfig` (`temperature = 0.45`, `repeat_penalty = 1.18`) to eliminate repetition loops while preventing cross-lingual slips.
+
 ## [0.4.3] - 2026-10-11
 
 ### Fixed

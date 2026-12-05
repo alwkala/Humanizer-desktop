@@ -36,7 +36,7 @@ CLR_GRAY = "\033[90m"
 CLR_WHITE = "\033[97m"
 
 
-CLI_VERSION = "0.4.3"
+CLI_VERSION = "0.5.0"
 
 
 def print_banner(quiet: bool = False):
@@ -122,14 +122,15 @@ def handle_text_mode(text: str, cfg: EngineConfig, args) -> int:
     backend_desc = "LanguageAdapter (Rule-Based)"
     if cfg.enable_local_slm:
         slm = SLMEngine.get_instance()
-        if cfg.slm_model_path and not slm.is_available():
+        if not slm.is_available():
             from .slm import SLMConfig
-            slm.load_model(SLMConfig(model_path=cfg.slm_model_path, model_tier=cfg.slm_model_tier))
+            slm.load_model(SLMConfig(model_path=cfg.slm_model_path, model_tier=cfg.slm_model_tier or "auto"))
 
         if slm.is_available():
-            backend_desc = f"SLM Neural ({slm.config.model_tier.upper()})"
+            info = slm.get_model_info()
+            backend_desc = f"SLM Neural ({info['model_tier'].upper()})"
             if not args.quiet and not args.json:
-                print(f"  {CLR_GREEN}✓ SLM Backend Active:{CLR_RESET} {slm.config.model_tier.upper()} ({slm.config.model_path})")
+                print(f"  {CLR_GREEN}✓ SLM Backend Active:{CLR_RESET} {info['model_tier'].upper()} ({info['model_name']})")
         else:
             backend_desc = "Rule-Based Fallback (Arabic/English Adapter)"
             if not args.quiet and not args.json:

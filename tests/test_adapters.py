@@ -335,9 +335,11 @@ def test_dialogue_speaker_does_not_mask_headings():
     """Verifies that section headings and numbered lists ending in colons are not falsely masked as speakers."""
     from engine.citation_masker import CitationMasker
     cfg = EngineConfig(enable_dialogue_protection=True)
-    text = "الهدف: بناء بنية رقمية متينة.\nأولاً: البدء بمرحلة التحليل.\nالمحاور: أهلاً بكم في هذا اللقاء."
+    text = "الهدف: بناء بنية رقمية متينة.\nالمسار الأول: اعتماد نموذج محلي.\nالخيار الثاني: حل هجين.\nأولاً: البدء بمرحلة التحليل.\nالمحاور: أهلاً بكم في هذا اللقاء."
     masked, mask_map = CitationMasker.mask(text, config=cfg)
     assert "الهدف:" in masked
+    assert "المسار الأول:" in masked
+    assert "الخيار الثاني:" in masked
     assert "أولاً:" in masked
     assert "المحاور:" not in masked
     assert CitationMasker.tokens_intact(masked, mask_map)

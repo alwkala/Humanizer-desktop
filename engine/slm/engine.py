@@ -13,7 +13,7 @@ from .base import BaseModelInference
 from .prompts import build_rewrite_prompt
 
 try:
-    from llama_cpp import Llama
+    from llama_cpp import Llama  # type: ignore
     HAS_LLAMA_CPP = True
 except (ImportError, Exception):
     HAS_LLAMA_CPP = False
@@ -100,7 +100,9 @@ class SLMEngine(BaseModelInference):
         if not target_path or not os.path.exists(target_path):
             discovered = self.discover_models(cfg.search_directories)
             if discovered:
-                target_path = discovered[0]
+                # Prioritize Qwen3-0.6B as official default baseline
+                qwen3_matches = [m for m in discovered if "qwen3-0.6b" in os.path.basename(m).lower()]
+                target_path = qwen3_matches[0] if qwen3_matches else discovered[0]
 
         if not target_path or not os.path.exists(target_path):
             return False
@@ -164,21 +166,64 @@ class SLMEngine(BaseModelInference):
                     temperature=cfg.temperature,
                     top_p=cfg.top_p,
                     repeat_penalty=cfg.repeat_penalty,
-                    stop=["<|im_end|>", "<|endoftext|>", "\n\n\n"]
+                    stop=[
+                        "<|im_end|>",
+                        "<|endoftext|>",
+                        "\n\nالشرح:",
+                        "\nالشرح:",
+                        "\n\nالتوضيح:",
+                        "\nالتوضيح:",
+                        "\n\nملاحظة:",
+                        "\n\nExplanation:",
+                        "\n\n\n"
+                    ]
                 )
 
                 output = response["choices"][0]["text"].strip()
+
+                # Clean reasoning think blocks if present (Qwen3 / DeepSeek reasoning models)
+                if "</think>" in output:
+                    output = output.split("</think>", 1)[1].strip()
 
                 # Clean potential residual assistant artifacts
                 output = re.sub(r"^<\|im_start\|>assistant\s*", "", output)
                 output = re.sub(r"<\|im_end\|>$", "", output).strip()
 
+                # Clean common Arabic & English model introductory chatter
+                preamble_patterns = [
+                    r"^(?:النص\s*(?:المراد\s*تحسينه|المُعاد\s*صياغته|المعاد\s*صياغته|المحسّن|المُحسّم|المحسن|بعد\s*التحسين|الجديد)?\s*[:：]\s*)",
+                    r"^(?:إليك\s*(?:النص|الصياغة|إعادة\s*الصياغة)\s*(?:المقترحة|المعدلة|الجديدة)?\s*[:：]\s*)",
+                    r"^(?:Here\s+is\s+the\s+(?:rewritten|improved|naturalized)\s+text\s*[:：]\s*)",
+                ]
+                for pat in preamble_patterns:
+                    output = re.sub(pat, "", output, flags=re.IGNORECASE).strip()
+
+                # Truncate trailing explanations if model generated them despite stop tokens
+                for cutoff in ["\n\nالشرح:", "\nالشرح:", "\n\nالتوضيح:", "\n\nملاحظة:", "\n\nExplanation:"]:
+                    if cutoff in output:
+                        output = output.split(cutoff, 1)[0].strip()
+
+                # Clean surrounding or internal bold markdown (e.g. **text**) if not in source
+                if "**" not in text:
+                    output = re.sub(r"\*\*(.*?)\*\*", r"\1", output).replace("**", "").strip()
+
+                # Strip outer quotation marks if the model wrapped the entire output in quotes
+                if (output.startswith('"') and output.endswith('"')) or (output.startswith('«') and output.endswith('»')):
+                    output = output[1:-1].strip()
+
+                # Re-attach leading mask token if dropped by the model
+                leading_mask = re.match(r"^(__[A-Z]+_TOKEN_\d+__\s*)", text)
+                if leading_mask:
+                    token_str = leading_mask.group(1)
+                    if token_str.strip() not in output:
+                        output = token_str + output
+
                 # 3. Mask integrity check
                 if cfg.verify_mask_integrity:
-                    required_masks = re.findall(r"__(?:CITE|LEGAL|URL|CODE|DIALOGUE|ENT)_TOKEN_\d+__", text)
+                    required_masks = re.findall(r"__[A-Z]+_TOKEN_\d+__", text)
                     for mask in required_masks:
                         if mask not in output:
-                            # If model dropped a mask token, abort to avoid corrupting citations
+                            # If model dropped an internal mask token, abort to avoid corrupting citations
                             return text
 
                 if output and len(output.split()) >= max(3, int(len(text.split()) * 0.4)):
